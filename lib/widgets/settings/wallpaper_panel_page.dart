@@ -27,7 +27,7 @@ class WallpaperPanelPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          Text("Wallpaper", style: Theme.of(context).textTheme.headline6),
+          Text("Wallpaper", style: Theme.of(context).textTheme.titleLarge),
           Divider(),
           TextButton(
             autofocus: true,
@@ -35,7 +35,7 @@ class WallpaperPanelPage extends StatelessWidget {
               children: [
                 Icon(Icons.gradient),
                 Container(width: 8),
-                Text("Gradient", style: Theme.of(context).textTheme.bodyText2),
+                Text("Gradient", style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),
             onPressed: () => Navigator.of(context).pushNamed(GradientPanelPage.routeName),
@@ -45,7 +45,7 @@ class WallpaperPanelPage extends StatelessWidget {
               children: [
                 Icon(Icons.insert_drive_file_outlined),
                 Container(width: 8),
-                Text("Custom", style: Theme.of(context).textTheme.bodyText2),
+                Text("Custom", style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),
             onPressed: () async {

@@ -100,7 +100,7 @@ class _AppCardState extends State<AppCard> {
                                     padding: EdgeInsets.only(left: 8),
                                     child: Text(
                                       widget.application.name,
-                                      style: Theme.of(context).textTheme.caption,
+                                      style: Theme.of(context).textTheme.bodySmall,
                                       overflow: TextOverflow.ellipsis,
                                       maxLines: 3,
                                     ),
@@ -161,7 +161,7 @@ class _AppCardState extends State<AppCard> {
 
   KeyEventResult _onPressed(BuildContext context, LogicalKeyboardKey? key) {
     if (_moving) {
-      WidgetsBinding.instance!.addPostFrameCallback((_) => Scrollable.ensureVisible(context,
+      WidgetsBinding.instance.addPostFrameCallback((_) => Scrollable.ensureVisible(context,
           alignment: 0.1, duration: Duration(milliseconds: 100), curve: Curves.easeInOut));
       if (key == LogicalKeyboardKey.arrowLeft) {
         widget.onMove(AxisDirection.left);

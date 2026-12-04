@@ -80,22 +80,34 @@ class FLauncherApp extends StatelessWidget {
           },
           title: 'FLauncher',
           theme: ThemeData(
+            useMaterial3: false,
             brightness: Brightness.dark,
             primarySwatch: _swatch,
-            toggleableActiveColor: _swatch[200],
-            // ignore: deprecated_member_use
-            accentColor: _swatch[200],
+            colorScheme: ColorScheme.fromSwatch(
+              primarySwatch: _swatch,
+              accentColor: _swatch[200],
+              cardColor: _swatch[300],
+              backgroundColor: _swatch[400],
+              brightness: Brightness.dark,
+            ),
+            switchTheme: SwitchThemeData(
+              thumbColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? _swatch[200] : null,
+              ),
+              trackColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? _swatch[200]!.withAlpha(0x80) : null,
+              ),
+            ),
             cardColor: _swatch[300],
             canvasColor: _swatch[300],
-            dialogBackgroundColor: _swatch[400],
-            backgroundColor: _swatch[400],
+            dialogTheme: DialogThemeData(backgroundColor: _swatch[400]),
             scaffoldBackgroundColor: _swatch[400],
-            textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(primary: Colors.white)),
+            textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white)),
             appBarTheme: AppBarTheme(elevation: 0, backgroundColor: Colors.transparent),
             typography: Typography.material2018(),
             inputDecorationTheme: InputDecorationTheme(
               focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white)),
-              labelStyle: Typography.material2018().white.bodyText2,
+              labelStyle: Typography.material2018().white.bodyMedium,
             ),
             textSelectionTheme: TextSelectionThemeData(
               cursorColor: Colors.white,
