@@ -84,24 +84,6 @@ class SettingsPanelPage extends StatelessWidget {
               title: Text("Use 24-hour time format"),
               dense: true,
             ),
-            Divider(),
-            SwitchListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 8),
-              value: settingsService.crashReportsEnabled,
-              onChanged: (value) => settingsService.setCrashReportsEnabled(value),
-              title: Text("Crash Reporting"),
-              dense: true,
-              subtitle: Text("Automatically send crash reports through Firebase Crashlytics."),
-            ),
-            Divider(),
-            SwitchListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 8),
-              value: settingsService.analyticsEnabled,
-              onChanged: (value) => settingsService.setAnalyticsEnabled(value),
-              title: Text("Analytics Reporting"),
-              dense: true,
-              subtitle: Text("Share analytics data through Firebase Analytics."),
-            ),
             Spacer(),
             TextButton(
               child: Row(

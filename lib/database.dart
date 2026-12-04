@@ -21,7 +21,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:moor/ffi.dart';
 import 'package:moor/moor.dart';
-import 'package:moor_inspector/moor_inspector.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
@@ -96,14 +95,7 @@ enum CategoryType {
 class FLauncherDatabase extends _$FLauncherDatabase {
   late final bool wasCreated;
 
-  FLauncherDatabase.connect(DatabaseConnection databaseConnection) : super.connect(databaseConnection) {
-    if (kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST')) {
-      MoorInspectorBuilder()
-        ..bundleId = 'me.efesser.flauncher'
-        ..addDatabase('FLauncher', this)
-        ..build().start();
-    }
-  }
+  FLauncherDatabase.connect(DatabaseConnection databaseConnection) : super.connect(databaseConnection);
 
   FLauncherDatabase.inMemory() : super(LazyDatabase(() => VmDatabase.memory()));
 
