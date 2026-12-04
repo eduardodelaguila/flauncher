@@ -16,8 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:ui';
-
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/widgets/settings/applications_panel_page.dart';
@@ -30,20 +28,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:package_info_plus_platform_interface/package_info_data.dart';
-import 'package:package_info_plus_platform_interface/package_info_platform_interface.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 
 import '../../mocks.mocks.dart';
 
 void main() {
   setUpAll(() async {
-    final binding = TestWidgetsFlutterBinding.ensureInitialized() as TestWidgetsFlutterBinding;
-    binding.window.physicalSizeTestValue = Size(1280, 720);
-    binding.window.devicePixelRatioTestValue = 1.0;
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.physicalSize = Size(1280, 720);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
     // Scale-down the font size because the font 'Ahem' used when running tests is much wider than Roboto
-    binding.window.textScaleFactorTestValue = 0.8;
+    binding.platformDispatcher.textScaleFactorTestValue = 0.8;
   });
 
   testWidgets("'Applications' opens ApplicationsPanelPage", (tester) async {
@@ -51,15 +46,11 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 1);
     expect(find.byKey(Key("ApplicationsPanelPage")), findsOneWidget);
   });
 
@@ -68,16 +59,11 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 2);
     expect(find.byKey(Key("CategoriesPanelPage")), findsOneWidget);
   });
 
@@ -86,17 +72,11 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 3);
     expect(find.byKey(Key("WallpaperPanelPage")), findsOneWidget);
   });
 
@@ -105,18 +85,11 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 4);
     verify(appsService.openSettings());
   });
 
@@ -125,65 +98,12 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 5);
     verify(settingsService.setUse24HourTimeFormat(true));
-  });
-
-  testWidgets("'Crash Reporting' toggle calls SettingsService", (tester) async {
-    final settingsService = MockSettingsService();
-    final appsService = MockAppsService();
-    when(appsService.categoriesWithApps).thenReturn([]);
-    when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
-    when(settingsService.use24HourTimeFormat).thenReturn(false);
-
-    await _pumpWidgetWithProviders(tester, settingsService, appsService);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    verify(settingsService.setCrashReportsEnabled(true));
-  });
-
-  testWidgets("'Analytics Reporting' toggle calls SettingsService", (tester) async {
-    final settingsService = MockSettingsService();
-    final appsService = MockAppsService();
-    when(appsService.categoriesWithApps).thenReturn([]);
-    when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
-    when(settingsService.use24HourTimeFormat).thenReturn(false);
-
-    await _pumpWidgetWithProviders(tester, settingsService, appsService);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    verify(settingsService.setAnalyticsEnabled(true));
   });
 
   testWidgets("'About FLauncher' opens about dialog", (tester) async {
@@ -191,26 +111,28 @@ void main() {
     final appsService = MockAppsService();
     when(appsService.categoriesWithApps).thenReturn([]);
     when(appsService.applications).thenReturn([]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
-    PackageInfo.disablePackageInfoPlatformOverride = true;
-    PackageInfoPlatform.instance = _MockPackageInfoPlatform();
+    PackageInfo.setMockInitialValues(
+      appName: "FLauncher",
+      packageName: "me.efesser.flauncher",
+      version: "1.0.0",
+      buildNumber: "1",
+      buildSignature: "",
+    );
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _pressDownThenEnter(tester, 6);
     expect(find.byType(FLauncherAboutDialog), findsOneWidget);
   });
+}
+
+Future<void> _pressDownThenEnter(WidgetTester tester, int times) async {
+  for (var i = 0; i < times; i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+  }
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpWidgetWithProviders(
@@ -235,15 +157,4 @@ Future<void> _pumpWidgetWithProviders(
     ),
   );
   await tester.pumpAndSettle();
-}
-
-class _MockPackageInfoPlatform with MockPlatformInterfaceMixin implements PackageInfoPlatform {
-  @override
-  Future<PackageInfoData> getAll() async => PackageInfoData(
-        appName: "FLauncher",
-        packageName: "me.efesser.flauncher",
-        version: "1.0.0",
-        buildNumber: "1",
-        buildSignature: "",
-      );
 }

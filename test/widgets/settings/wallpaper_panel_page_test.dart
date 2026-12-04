@@ -16,12 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:ui';
-
-import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flauncher/widgets/settings/gradient_panel_page.dart';
-import 'package:flauncher/widgets/settings/unsplash_panel_page.dart';
 import 'package:flauncher/widgets/settings/wallpaper_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,36 +29,18 @@ import '../../mocks.mocks.dart';
 
 void main() {
   setUpAll(() async {
-    final binding = TestWidgetsFlutterBinding.ensureInitialized() as TestWidgetsFlutterBinding;
-    binding.window.physicalSizeTestValue = Size(1280, 720);
-    binding.window.devicePixelRatioTestValue = 1.0;
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.physicalSize = Size(1280, 720);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
     // Scale-down the font size because the font 'Ahem' used when running tests is much wider than Roboto
-    binding.window.textScaleFactorTestValue = 0.8;
-  });
-
-  testWidgets("'Unsplash' navigates to UnsplashPanelPage", (tester) async {
-    final settingsService = MockSettingsService();
-    final wallpaperService = MockWallpaperService();
-    when(settingsService.unsplashEnabled).thenReturn(true);
-    when(settingsService.unsplashAuthor).thenReturn('{"username": "John Doe", "link": "https://localhost"}');
-
-    await _pumpWidgetWithProviders(tester, settingsService, wallpaperService);
-
-    expect(find.text("Photo by John Doe on Unsplash"), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(find.byKey(Key("UnsplashPanelPage")), findsOneWidget);
+    binding.platformDispatcher.textScaleFactorTestValue = 0.8;
   });
 
   testWidgets("'Gradient' navigates to GradientPanelPage", (tester) async {
-    final settingsService = MockSettingsService();
     final wallpaperService = MockWallpaperService();
-    when(settingsService.unsplashEnabled).thenReturn(true);
-    when(settingsService.unsplashAuthor).thenReturn(null);
 
-    await _pumpWidgetWithProviders(tester, settingsService, wallpaperService);
+    await _pumpWidgetWithProviders(tester, wallpaperService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.byKey(Key("GradientPanelPage")), findsOneWidget);
@@ -70,14 +48,10 @@ void main() {
 
   group("'Custom'", () {
     testWidgets("opens file explorer if available", (tester) async {
-      final settingsService = MockSettingsService();
       final wallpaperService = MockWallpaperService();
-      when(settingsService.unsplashEnabled).thenReturn(true);
-      when(settingsService.unsplashAuthor).thenReturn(null);
 
-      await _pumpWidgetWithProviders(tester, settingsService, wallpaperService);
+      await _pumpWidgetWithProviders(tester, wallpaperService);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -85,15 +59,11 @@ void main() {
     });
 
     testWidgets("shows snack bar if not file explorer available", (tester) async {
-      final settingsService = MockSettingsService();
       final wallpaperService = MockWallpaperService();
-      when(settingsService.unsplashEnabled).thenReturn(true);
-      when(wallpaperService.pickWallpaper()).thenThrow(NoFileExplorerException());
-      when(settingsService.unsplashAuthor).thenReturn(null);
+      when(wallpaperService.pickWallpaper()).thenAnswer((_) async => throw NoFileExplorerException());
 
-      await _pumpWidgetWithProviders(tester, settingsService, wallpaperService);
+      await _pumpWidgetWithProviders(tester, wallpaperService);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -105,18 +75,15 @@ void main() {
 
 Future<void> _pumpWidgetWithProviders(
   WidgetTester tester,
-  SettingsService settingsService,
   WallpaperService wallpaperService,
 ) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider<SettingsService>.value(value: settingsService),
         ChangeNotifierProvider<WallpaperService>.value(value: wallpaperService),
       ],
       builder: (_, __) => MaterialApp(
         routes: {
-          UnsplashPanelPage.routeName: (_) => Container(key: Key("UnsplashPanelPage")),
           GradientPanelPage.routeName: (_) => Container(key: Key("GradientPanelPage")),
         },
         home: Scaffold(body: WallpaperPanelPage()),

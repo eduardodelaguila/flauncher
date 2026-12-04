@@ -41,10 +41,10 @@ import 'mocks.mocks.dart';
 void main() {
   setUpAll(() async {
     final binding = TestWidgetsFlutterBinding.ensureInitialized() as TestWidgetsFlutterBinding;
-    binding.window.physicalSizeTestValue = Size(1280, 720);
-    binding.window.devicePixelRatioTestValue = 1.0;
+    binding.platformDispatcher.views.first.physicalSize = Size(1280, 720);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
     // Scale-down the font size because the font 'Ahem' used when running tests is much wider than Roboto
-    binding.window.textScaleFactorTestValue = 0.8;
+    binding.platformDispatcher.textScaleFactorTestValue = 0.8;
   });
 
   testWidgets("Home page shows categories with apps", (tester) async {
@@ -154,8 +154,6 @@ void main() {
       CategoryWithApps(fakeCategory(name: "Favorites", order: 0), []),
       CategoryWithApps(fakeCategory(name: "Applications", order: 1), []),
     ]);
-    when(settingsService.crashReportsEnabled).thenReturn(false);
-    when(settingsService.analyticsEnabled).thenReturn(false);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
