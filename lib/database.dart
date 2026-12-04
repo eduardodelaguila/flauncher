@@ -18,13 +18,13 @@
 
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:moor/ffi.dart';
-import 'package:moor/moor.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-part 'database.moor.dart';
+part 'database.g.dart';
 
 class Apps extends Table {
   TextColumn get packageName => text()();
@@ -64,9 +64,10 @@ class Categories extends Table {
 
 @DataClassName("AppCategory")
 class AppsCategories extends Table {
-  IntColumn get categoryId => integer().customConstraint("REFERENCES categories(id) ON DELETE CASCADE")();
+  IntColumn get categoryId => integer().customConstraint("NOT NULL REFERENCES categories(id) ON DELETE CASCADE")();
 
-  TextColumn get appPackageName => text().customConstraint("REFERENCES apps(package_name) ON DELETE CASCADE")();
+  TextColumn get appPackageName =>
+      text().customConstraint("NOT NULL REFERENCES apps(package_name) ON DELETE CASCADE")();
 
   IntColumn get order => integer()();
 
@@ -91,13 +92,13 @@ enum CategoryType {
   grid,
 }
 
-@UseMoor(tables: [Apps, Categories, AppsCategories])
+@DriftDatabase(tables: [Apps, Categories, AppsCategories])
 class FLauncherDatabase extends _$FLauncherDatabase {
   late final bool wasCreated;
 
-  FLauncherDatabase.connect(DatabaseConnection databaseConnection) : super.connect(databaseConnection);
+  FLauncherDatabase.connect(DatabaseConnection super.databaseConnection);
 
-  FLauncherDatabase.inMemory() : super(LazyDatabase(() => VmDatabase.memory()));
+  FLauncherDatabase.inMemory() : super(LazyDatabase(() => NativeDatabase.memory()));
 
   @override
   int get schemaVersion => 5;
@@ -181,7 +182,7 @@ class FLauncherDatabase extends _$FLauncherDatabase {
     query.orderBy([
       OrderingTerm.asc(categories.order),
       OrderingTerm.asc(
-        categories.sort.caseMatch(
+        categories.sort.caseMatch<Object>(
           when: {Constant(0): appsCategories.order, Constant(1): apps.name.lower()},
         ),
       ),
@@ -206,12 +207,12 @@ class FLauncherDatabase extends _$FLauncherDatabase {
     query.addColumns([maxExpression]);
     query.where(appsCategories.categoryId.equals(categoryId));
     final result = await query.getSingle();
-    return result.read(maxExpression);
+    return result.read(maxExpression)!;
   }
 }
 
 DatabaseConnection connect() => DatabaseConnection.delayed(() async {
       final dbFolder = await getApplicationDocumentsDirectory();
       final file = File(path.join(dbFolder.path, 'db.sqlite'));
-      return DatabaseConnection.fromExecutor(VmDatabase(file, logStatements: kDebugMode));
+      return DatabaseConnection(NativeDatabase(file, logStatements: kDebugMode));
     }());

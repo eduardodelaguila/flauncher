@@ -1,35 +1,35 @@
 name: flauncher
 description: Flutter-based Android TV launcher.
+publish_to: none
 
 version: 0.0.1
 
 environment:
-  sdk: ">=2.12.0 <3.0.0"
-  flutter: 2.5.1
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
     sdk: flutter
 
-  image_picker: ^0.8.4+2
-  intl: ^0.17.0
-  moor: ^4.6.1+1
-  path_provider: ^2.0.5
-  package_info_plus: ^1.0.6
-  provider: ^6.0.1
-  shared_preferences: ^2.0.8
-  sqlite3_flutter_libs: ^0.5.0
+  drift: ^2.35.4
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  package_info_plus: ^10.2.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  provider: ^6.1.5
+  shared_preferences: ^2.5.6
+  sqlite3: ^3.9.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  build_runner: ^2.1.2
-  lints: ^1.0.1
-  mockito: ^5.0.16
-  moor_generator: ^4.6.0+1
-  network_image_mock: ^2.0.1
-  transparent_image: ^2.0.0
+  build_runner: ^2.16.2
+  drift_dev: ^2.35.3
+  lints: ^6.1.0
+  mockito: ^5.8.1
+  transparent_image: ^2.0.1
 
 flutter:
   uses-material-design: true

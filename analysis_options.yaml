@@ -2,6 +2,8 @@ include: package:lints/recommended.yaml
 
 analyzer:
   exclude:
-    - lib/database.moor.dart
+    - lib/database.g.dart
     - test/mocks.mocks.dart
     - test/generated
+    - build/**
+    - android/**
