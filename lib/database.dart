@@ -82,15 +82,9 @@ class CategoryWithApps {
   CategoryWithApps(this.category, this.applications);
 }
 
-enum CategorySort {
-  manual,
-  alphabetical,
-}
+enum CategorySort { manual, alphabetical }
 
-enum CategoryType {
-  row,
-  grid,
-}
+enum CategoryType { row, grid }
 
 @DriftDatabase(tables: [Apps, Categories, AppsCategories])
 class FLauncherDatabase extends _$FLauncherDatabase {
@@ -101,37 +95,42 @@ class FLauncherDatabase extends _$FLauncherDatabase {
   FLauncherDatabase.inMemory() : super(LazyDatabase(() => NativeDatabase.memory()));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (migrator) async {
-          await migrator.createAll();
-        },
-        onUpgrade: (migrator, from, to) async {
-          if (from <= 1) {
-            await migrator.alterTable(TableMigration(apps, newColumns: [apps.hidden, apps.sideloaded]));
-          }
-          if (from <= 2 && from != 1) {
-            await migrator.addColumn(apps, apps.hidden);
-          }
-          if (from <= 3) {
-            await migrator.addColumn(categories, categories.sort);
-            await migrator.addColumn(categories, categories.type);
-            await migrator.addColumn(categories, categories.rowHeight);
-            await migrator.addColumn(categories, categories.columnsCount);
-            await (update(categories)..where((tbl) => tbl.name.equals("Applications")))
-                .write(CategoriesCompanion(type: Value(CategoryType.grid)));
-          }
-          if (from <= 4 && from != 1) {
-            await migrator.addColumn(apps, apps.sideloaded);
-          }
-        },
-        beforeOpen: (openingDetails) async {
-          await customStatement('PRAGMA foreign_keys = ON;');
-          wasCreated = openingDetails.wasCreated;
-        },
-      );
+    onCreate: (migrator) async {
+      await migrator.createAll();
+    },
+    onUpgrade: (migrator, from, to) async {
+      if (from <= 1) {
+        await migrator.alterTable(TableMigration(apps, newColumns: [apps.hidden, apps.sideloaded]));
+      }
+      if (from <= 2 && from != 1) {
+        await migrator.addColumn(apps, apps.hidden);
+      }
+      if (from <= 3) {
+        await migrator.addColumn(categories, categories.sort);
+        await migrator.addColumn(categories, categories.type);
+        await migrator.addColumn(categories, categories.rowHeight);
+        await migrator.addColumn(categories, categories.columnsCount);
+        await (update(
+          categories,
+        )..where((tbl) => tbl.name.equals("Applications"))).write(CategoriesCompanion(type: Value(CategoryType.grid)));
+      }
+      if (from <= 4 && from != 1) {
+        await migrator.addColumn(apps, apps.sideloaded);
+      }
+      if (from <= 5) {
+        // The home screen is now designed around 4 column grids. Only data changes, the schema doesn't.
+        await update(categories).write(CategoriesCompanion(type: Value(CategoryType.grid), columnsCount: Value(4)));
+      }
+    },
+    beforeOpen: (openingDetails) async {
+      await customStatement('PRAGMA foreign_keys = ON;');
+      wasCreated = openingDetails.wasCreated;
+    },
+  );
 
   Future<List<App>> listApplications() =>
       (select(apps)..orderBy([(expr) => OrderingTerm.asc(expr.name.lower())])).get();
@@ -149,24 +148,18 @@ class FLauncherDatabase extends _$FLauncherDatabase {
 
   Future<void> deleteCategory(int id) => (delete(categories)..where((tbl) => tbl.id.equals(id))).go();
 
-  Future<void> updateCategories(List<CategoriesCompanion> values) => batch(
-        (batch) {
-          for (final value in values) {
-            batch.update<$CategoriesTable, Category>(
-              categories,
-              value,
-              where: (table) => (table.id.equals(value.id.value)),
-            );
-          }
-        },
-      );
+  Future<void> updateCategories(List<CategoriesCompanion> values) => batch((batch) {
+    for (final value in values) {
+      batch.update<$CategoriesTable, Category>(categories, value, where: (table) => (table.id.equals(value.id.value)));
+    }
+  });
 
   Future<void> updateCategory(int id, CategoriesCompanion value) =>
       (update(categories)..where((tbl) => tbl.id.equals(id))).write(value);
 
-  Future<void> deleteAppCategory(int categoryId, String packageName) => (delete(appsCategories)
-        ..where((tbl) => tbl.categoryId.equals(categoryId) & tbl.appPackageName.equals(packageName)))
-      .go();
+  Future<void> deleteAppCategory(int categoryId, String packageName) => (delete(
+    appsCategories,
+  )..where((tbl) => tbl.categoryId.equals(categoryId) & tbl.appPackageName.equals(packageName))).go();
 
   Future<void> insertAppsCategories(List<AppsCategoriesCompanion> value) =>
       batch((batch) => batch.insertAll(appsCategories, value, mode: InsertMode.insertOrIgnore));
@@ -182,9 +175,7 @@ class FLauncherDatabase extends _$FLauncherDatabase {
     query.orderBy([
       OrderingTerm.asc(categories.order),
       OrderingTerm.asc(
-        categories.sort.caseMatch<Object>(
-          when: {Constant(0): appsCategories.order, Constant(1): apps.name.lower()},
-        ),
+        categories.sort.caseMatch<Object>(when: {Constant(0): appsCategories.order, Constant(1): apps.name.lower()}),
       ),
     ]);
 
@@ -212,7 +203,7 @@ class FLauncherDatabase extends _$FLauncherDatabase {
 }
 
 DatabaseConnection connect() => DatabaseConnection.delayed(() async {
-      final dbFolder = await getApplicationDocumentsDirectory();
-      final file = File(path.join(dbFolder.path, 'db.sqlite'));
-      return DatabaseConnection(NativeDatabase(file, logStatements: kDebugMode));
-    }());
+  final dbFolder = await getApplicationDocumentsDirectory();
+  final file = File(path.join(dbFolder.path, 'db.sqlite'));
+  return DatabaseConnection(NativeDatabase(file, logStatements: kDebugMode));
+}());

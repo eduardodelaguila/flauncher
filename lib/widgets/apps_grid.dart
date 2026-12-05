@@ -23,6 +23,7 @@ import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/app_card.dart';
 import 'package:flauncher/widgets/empty_category_card.dart';
 import 'package:flauncher/widgets/ensure_visible.dart';
+import 'package:flauncher/widgets/home/section_header.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,55 +31,42 @@ class AppsGrid extends StatelessWidget {
   final Category category;
   final List<App> applications;
 
-  AppsGrid({
-    Key? key,
-    required this.category,
-    required this.applications,
-  }) : super(key: key);
+  AppsGrid({Key? key, required this.category, required this.applications}) : super(key: key);
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(left: 16),
-            child: Text(
-              category.name,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge!
-                  .copyWith(shadows: [Shadow(color: Colors.black54, offset: Offset(1, 1), blurRadius: 8)]),
-            ),
-          ),
-          applications.isNotEmpty
-              ? GridView.custom(
-                  shrinkWrap: true,
-                  primary: false,
-                  // Lets the zoomed card and its glow overflow
-                  clipBehavior: Clip.none,
-                  gridDelegate: _buildSliverGridDelegate(),
-                  padding: EdgeInsets.all(16),
-                  childrenDelegate: SliverChildBuilderDelegate(
-                    (context, index) => EnsureVisible(
-                      key: Key("${category.id}-${applications[index].packageName}"),
-                      alignment: 0.5,
-                      child: AppCard(
-                        category: category,
-                        application: applications[index],
-                        onMove: (direction) => _onMove(context, direction, index),
-                        onMoveEnd: () => _saveOrder(context),
-                      ),
-                    ),
-                    childCount: applications.length,
-                    findChildIndexCallback: _findChildIndex,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionHeader(category: category, applicationCount: applications.length),
+      applications.isNotEmpty
+          ? GridView.custom(
+              shrinkWrap: true,
+              primary: false,
+              // Lets the zoomed card and its glow overflow
+              clipBehavior: Clip.none,
+              gridDelegate: _buildSliverGridDelegate(),
+              padding: EdgeInsets.all(16),
+              childrenDelegate: SliverChildBuilderDelegate(
+                (context, index) => EnsureVisible(
+                  key: Key("${category.id}-${applications[index].packageName}"),
+                  alignment: 0.5,
+                  child: AppCard(
+                    category: category,
+                    application: applications[index],
+                    onMove: (direction) => _onMove(context, direction, index),
+                    onMoveEnd: () => _saveOrder(context),
                   ),
-                )
-              : Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: EmptyCategoryCard(category: category),
                 ),
-        ],
-      );
+                childCount: applications.length,
+                findChildIndexCallback: _findChildIndex,
+              ),
+            )
+          : Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: EmptyCategoryCard(category: category),
+            ),
+    ],
+  );
 
   int _findChildIndex(Key key) =>
       applications.indexWhere((app) => "${category.id}-${app.packageName}" == (key as ValueKey<String>).value);
@@ -122,9 +110,9 @@ class AppsGrid extends StatelessWidget {
   }
 
   SliverGridDelegate _buildSliverGridDelegate() => SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: category.columnsCount,
-        childAspectRatio: 16 / 9,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-      );
+    crossAxisCount: category.columnsCount,
+    childAspectRatio: 16 / 9,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+  );
 }

@@ -17,6 +17,7 @@
  */
 
 import 'package:flauncher/database.dart';
+import 'package:flauncher/design_tokens.dart';
 import 'package:flauncher/widgets/ensure_visible.dart';
 import 'package:flauncher/widgets/focus_decoration.dart';
 import 'package:flauncher/widgets/home_focus.dart';
@@ -50,8 +51,9 @@ class EmptyCategoryCard extends StatelessWidget {
                     focused: Focus.of(context).hasFocus,
                     child: Card(
                       margin: EdgeInsets.zero,
+                      color: Surfaces.high,
                       clipBehavior: Clip.antiAlias,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
                       child: InkWell(
                         focusNode: focusNode,
                         onTap: () => showDialog(

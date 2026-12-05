@@ -31,44 +31,48 @@ void main() {
     test("with empty database", () async {
       final channel = MockFLauncherChannel();
       final database = MockFLauncherDatabase();
-      when(channel.getApplications()).thenAnswer((_) => Future.value([
-            {
-              'packageName': 'me.efesser.flauncher',
-              'name': 'FLauncher',
-              'version': '1.0.0',
-              'banner': null,
-              'icon': null,
-              'sideloaded': false,
-              'category': AndroidAppCategory.video
-            },
-            {
-              'packageName': 'me.efesser.flauncher.2',
-              'name': 'FLauncher 2',
-              'version': '2.0.0',
-              'banner': null,
-              'icon': null,
-              'sideloaded': true,
-              'category': AndroidAppCategory.audio
-            }
-          ]));
-      when(database.listApplications()).thenAnswer((_) => Future.value([
-            fakeApp(
-              packageName: "me.efesser.flauncher",
-              name: "FLauncher",
-              version: "1.0.0",
-              banner: null,
-              icon: null,
-              sideloaded: false,
-            ),
-            fakeApp(
-              packageName: "me.efesser.flauncher.2",
-              name: "FLauncher 2",
-              version: "2.0.0",
-              banner: null,
-              icon: null,
-              sideloaded: true,
-            ),
-          ]));
+      when(channel.getApplications()).thenAnswer(
+        (_) => Future.value([
+          {
+            'packageName': 'me.efesser.flauncher',
+            'name': 'FLauncher',
+            'version': '1.0.0',
+            'banner': null,
+            'icon': null,
+            'sideloaded': false,
+            'category': AndroidAppCategory.video,
+          },
+          {
+            'packageName': 'me.efesser.flauncher.2',
+            'name': 'FLauncher 2',
+            'version': '2.0.0',
+            'banner': null,
+            'icon': null,
+            'sideloaded': true,
+            'category': AndroidAppCategory.audio,
+          },
+        ]),
+      );
+      when(database.listApplications()).thenAnswer(
+        (_) => Future.value([
+          fakeApp(
+            packageName: "me.efesser.flauncher",
+            name: "FLauncher",
+            version: "1.0.0",
+            banner: null,
+            icon: null,
+            sideloaded: false,
+          ),
+          fakeApp(
+            packageName: "me.efesser.flauncher.2",
+            name: "FLauncher 2",
+            version: "2.0.0",
+            banner: null,
+            icon: null,
+            sideloaded: true,
+          ),
+        ]),
+      );
       final categories = _stubCategories(database, []);
       when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(0));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
@@ -100,24 +104,29 @@ void main() {
         database.listCategoriesWithVisibleApps(),
         database.listApplications(),
         database.insertCategory(
-          CategoriesCompanion.insert(name: "Music", order: 0),
+          CategoriesCompanion.insert(name: "Music", type: Value(CategoryType.grid), columnsCount: Value(4), order: 0),
         ),
         database.insertAppsCategories([
           AppsCategoriesCompanion.insert(
             categoryId: categories.last.category.id,
             appPackageName: "me.efesser.flauncher.2",
             order: 0,
-          )
+          ),
         ]),
         database.insertCategory(
-          CategoriesCompanion.insert(name: "Streaming", order: 0),
+          CategoriesCompanion.insert(
+            name: "Streaming",
+            type: Value(CategoryType.grid),
+            columnsCount: Value(4),
+            order: 0,
+          ),
         ),
         database.insertAppsCategories([
           AppsCategoriesCompanion.insert(
             categoryId: categories.first.category.id,
             appPackageName: "me.efesser.flauncher",
             order: 0,
-          )
+          ),
         ]),
       ]);
     });
@@ -125,28 +134,32 @@ void main() {
     test("with newly installed, uninstalled and existing apps", () async {
       final channel = MockFLauncherChannel();
       final database = MockFLauncherDatabase();
-      when(channel.getApplications()).thenAnswer((_) => Future.value([
-            {
-              'packageName': 'me.efesser.flauncher',
-              'name': 'FLauncher',
-              'version': '2.0.0',
-              'banner': null,
-              'icon': null,
-              'sideloaded': false,
-            },
-            {
-              'packageName': 'me.efesser.flauncher.2',
-              'name': 'FLauncher 2',
-              'version': '1.0.0',
-              'banner': null,
-              'icon': null,
-              'sideloaded': false,
-            }
-          ]));
-      when(database.listApplications()).thenAnswer((_) => Future.value([
-            fakeApp(packageName: "me.efesser.flauncher", name: "FLauncher", version: "1.0.0"),
-            fakeApp(packageName: "uninstalled.app", name: "Uninstalled Application", version: "1.0.0")
-          ]));
+      when(channel.getApplications()).thenAnswer(
+        (_) => Future.value([
+          {
+            'packageName': 'me.efesser.flauncher',
+            'name': 'FLauncher',
+            'version': '2.0.0',
+            'banner': null,
+            'icon': null,
+            'sideloaded': false,
+          },
+          {
+            'packageName': 'me.efesser.flauncher.2',
+            'name': 'FLauncher 2',
+            'version': '1.0.0',
+            'banner': null,
+            'icon': null,
+            'sideloaded': false,
+          },
+        ]),
+      );
+      when(database.listApplications()).thenAnswer(
+        (_) => Future.value([
+          fakeApp(packageName: "me.efesser.flauncher", name: "FLauncher", version: "1.0.0"),
+          fakeApp(packageName: "uninstalled.app", name: "Uninstalled Application", version: "1.0.0"),
+        ]),
+      );
       when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value([]));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
       when(database.wasCreated).thenReturn(false);
@@ -171,7 +184,7 @@ void main() {
             banner: Value(null),
             icon: Value(null),
             sideloaded: Value(false),
-          )
+          ),
         ]),
         database.deleteApps(["uninstalled.app"]),
         database.listCategoriesWithVisibleApps(),
@@ -239,10 +252,12 @@ void main() {
     final gamesCategory = fakeCategory(name: "Games");
     final appsService = await _buildInitialisedAppsService(channel, database, []);
     when(channel.getApplications()).thenAnswer((_) => Future.value([]));
-    when(database.listApplications()).thenAnswer((_) => Future.value([
-          fakeApp(packageName: "com.retroarch"),
-          fakeApp(packageName: "com.netflix.ninja", hidden: true),
-        ]));
+    when(database.listApplications()).thenAnswer(
+      (_) => Future.value([
+        fakeApp(packageName: "com.retroarch"),
+        fakeApp(packageName: "com.netflix.ninja", hidden: true),
+      ]),
+    );
     when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(3));
     final categories = _stubCategories(database, [CategoryWithApps(gamesCategory, [])]);
     await appsService.unHideApplication(fakeApp()); // reloads apps and categories
@@ -250,8 +265,11 @@ void main() {
     await appsService.groupByAppCategory();
 
     verifyNever(database.insertCategory(any));
-    verify(database.insertAppsCategories(
-        [AppsCategoriesCompanion.insert(categoryId: gamesCategory.id, appPackageName: "com.retroarch", order: 3)]));
+    verify(
+      database.insertAppsCategories([
+        AppsCategoriesCompanion.insert(categoryId: gamesCategory.id, appPackageName: "com.retroarch", order: 3),
+      ]),
+    );
     expect(categories, hasLength(1));
   });
 
@@ -264,8 +282,11 @@ void main() {
 
     await appsService.addToCategory(fakeApp(packageName: "app.to.be.added"), category);
 
-    verify(database.insertAppsCategories(
-        [AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.to.be.added", order: 1)]));
+    verify(
+      database.insertAppsCategories([
+        AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.to.be.added", order: 1),
+      ]),
+    );
     verify(database.listCategoriesWithVisibleApps());
   });
 
@@ -294,8 +315,9 @@ void main() {
     await appsService.moveToCategory(app, from, to);
 
     verifyInOrder([
-      database.insertAppsCategories(
-          [AppsCategoriesCompanion.insert(categoryId: to.id, appPackageName: app.packageName, order: 2)]),
+      database.insertAppsCategories([
+        AppsCategoriesCompanion.insert(categoryId: to.id, appPackageName: app.packageName, order: 2),
+      ]),
       database.deleteAppCategory(from.id, app.packageName),
       database.listCategoriesWithVisibleApps(),
     ]);
@@ -306,15 +328,17 @@ void main() {
     final database = MockFLauncherDatabase();
     final category = fakeCategory(name: "Category");
     final appsService = await _buildInitialisedAppsService(channel, database, [
-      CategoryWithApps(category, [fakeApp(packageName: "app.1"), fakeApp(packageName: "app.2")])
+      CategoryWithApps(category, [fakeApp(packageName: "app.1"), fakeApp(packageName: "app.2")]),
     ]);
 
     await appsService.saveOrderInCategory(category);
 
-    verify(database.replaceAppsCategories([
-      AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.1", order: 0),
-      AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.2", order: 1)
-    ]));
+    verify(
+      database.replaceAppsCategories([
+        AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.1", order: 0),
+        AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: "app.2", order: 1),
+      ]),
+    );
     verify(database.listCategoriesWithVisibleApps());
   });
 
@@ -323,7 +347,7 @@ void main() {
     final database = MockFLauncherDatabase();
     final category = fakeCategory(name: "Category");
     final appsService = await _buildInitialisedAppsService(channel, database, [
-      CategoryWithApps(category, [fakeApp(packageName: "app.1"), fakeApp(packageName: "app.2")])
+      CategoryWithApps(category, [fakeApp(packageName: "app.1"), fakeApp(packageName: "app.2")]),
     ]);
 
     appsService.reorderApplication(category, 1, 0);
@@ -336,15 +360,20 @@ void main() {
     final channel = MockFLauncherChannel();
     final database = MockFLauncherDatabase();
     final existingCategory = fakeCategory(name: "Existing Category", order: 0);
-    final appsService = await _buildInitialisedAppsService(
-      channel,
-      database,
-      [CategoryWithApps(existingCategory, [])],
-    );
+    final appsService = await _buildInitialisedAppsService(channel, database, [CategoryWithApps(existingCategory, [])]);
 
     await appsService.addCategory("New Category");
 
-    verify(database.insertCategory(CategoriesCompanion.insert(name: "New Category", order: 0)));
+    verify(
+      database.insertCategory(
+        CategoriesCompanion.insert(
+          name: "New Category",
+          type: Value(CategoryType.grid),
+          columnsCount: Value(4),
+          order: 0,
+        ),
+      ),
+    );
     verify(database.updateCategories([CategoriesCompanion(id: Value(existingCategory.id), order: Value(1))]));
     verify(database.listCategoriesWithVisibleApps());
   });
@@ -353,11 +382,7 @@ void main() {
     final channel = MockFLauncherChannel();
     final database = MockFLauncherDatabase();
     final category = fakeCategory(name: "Old name", order: 0);
-    final appsService = await _buildInitialisedAppsService(
-      channel,
-      database,
-      [CategoryWithApps(category, [])],
-    );
+    final appsService = await _buildInitialisedAppsService(channel, database, [CategoryWithApps(category, [])]);
 
     await appsService.renameCategory(category, "New name");
 
@@ -373,14 +398,10 @@ void main() {
     final appInDefaultCategory = fakeApp();
     final appInCategoryToDelete = fakeApp(packageName: "app.to.be.moved.1");
     final hiddenAppInCategoryToDelete = fakeApp(packageName: "app.to.be.moved.2", hidden: true);
-    final appsService = await _buildInitialisedAppsService(
-      channel,
-      database,
-      [
-        CategoryWithApps(defaultCategory, [appInDefaultCategory]),
-        CategoryWithApps(categoryToDelete, [appInCategoryToDelete, hiddenAppInCategoryToDelete])
-      ],
-    );
+    final appsService = await _buildInitialisedAppsService(channel, database, [
+      CategoryWithApps(defaultCategory, [appInDefaultCategory]),
+      CategoryWithApps(categoryToDelete, [appInCategoryToDelete, hiddenAppInCategoryToDelete]),
+    ]);
 
     await appsService.deleteCategory(categoryToDelete);
 
@@ -393,21 +414,20 @@ void main() {
     final database = MockFLauncherDatabase();
     final applicationsCategory = fakeCategory(name: "Applications", order: 0);
     final favoritesCategory = fakeCategory(name: "Favorites", order: 1);
-    final appsService = await _buildInitialisedAppsService(
-      channel,
-      database,
-      [CategoryWithApps(applicationsCategory, []), CategoryWithApps(favoritesCategory, [])],
-    );
+    final appsService = await _buildInitialisedAppsService(channel, database, [
+      CategoryWithApps(applicationsCategory, []),
+      CategoryWithApps(favoritesCategory, []),
+    ]);
     when(database.nextAppCategoryOrder(applicationsCategory.id)).thenAnswer((_) => Future.value(1));
 
     await appsService.moveCategory(1, 0);
 
-    verify(database.updateCategories(
-      [
+    verify(
+      database.updateCategories([
         CategoriesCompanion(id: Value(favoritesCategory.id), order: Value(0)),
-        CategoriesCompanion(id: Value(applicationsCategory.id), order: Value(1))
-      ],
-    ));
+        CategoriesCompanion(id: Value(applicationsCategory.id), order: Value(1)),
+      ]),
+    );
     verify(database.listCategoriesWithVisibleApps());
   });
 

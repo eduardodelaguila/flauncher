@@ -74,14 +74,14 @@ class AppsService extends ChangeNotifier {
   }
 
   AppsCompanion _buildAppCompanion(dynamic data) => AppsCompanion(
-        packageName: Value(data["packageName"]),
-        name: Value(data["name"]),
-        version: Value(data["version"]),
-        banner: Value(data["banner"]),
-        icon: Value(data["icon"]),
-        hidden: Value.absent(),
-        sideloaded: Value(data["sideloaded"]),
-      );
+    packageName: Value(data["packageName"]),
+    name: Value(data["name"]),
+    version: Value(data["version"]),
+    banner: Value(data["banner"]),
+    icon: Value(data["icon"]),
+    hidden: Value.absent(),
+    sideloaded: Value(data["sideloaded"]),
+  );
 
   void _storeAndroidCategories(List<dynamic> activitiesInfo) {
     for (final data in activitiesInfo) {
@@ -156,11 +156,7 @@ class AppsService extends ChangeNotifier {
   Future<void> addToCategory(App app, Category category, {bool shouldNotifyListeners = true}) async {
     int index = await _database.nextAppCategoryOrder(category.id);
     await _database.insertAppsCategories([
-      AppsCategoriesCompanion.insert(
-        categoryId: category.id,
-        appPackageName: app.packageName,
-        order: index,
-      )
+      AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: app.packageName, order: index),
     ]);
     _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
     if (shouldNotifyListeners) {
@@ -187,11 +183,13 @@ class AppsService extends ChangeNotifier {
     final applications = _categoriesWithApps.firstWhere((element) => element.category.id == category.id).applications;
     final orderedAppCategories = <AppsCategoriesCompanion>[];
     for (int i = 0; i < applications.length; ++i) {
-      orderedAppCategories.add(AppsCategoriesCompanion(
-        categoryId: Value(category.id),
-        appPackageName: Value(applications[i].packageName),
-        order: Value(i),
-      ));
+      orderedAppCategories.add(
+        AppsCategoriesCompanion(
+          categoryId: Value(category.id),
+          appPackageName: Value(applications[i].packageName),
+          order: Value(i),
+        ),
+      );
     }
     await _database.replaceAppsCategories(orderedAppCategories);
     _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
@@ -211,7 +209,9 @@ class AppsService extends ChangeNotifier {
       final category = _categoriesWithApps[i].category;
       orderedCategories.add(CategoriesCompanion(id: Value(category.id), order: Value(i + 1)));
     }
-    await _database.insertCategory(CategoriesCompanion.insert(name: categoryName, order: 0));
+    await _database.insertCategory(
+      CategoriesCompanion.insert(name: categoryName, type: Value(CategoryType.grid), columnsCount: Value(4), order: 0),
+    );
     await _database.updateCategories(orderedCategories);
     _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
     if (shouldNotifyListeners) {

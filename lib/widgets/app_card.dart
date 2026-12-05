@@ -20,6 +20,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flauncher/database.dart';
+import 'package:flauncher/design_tokens.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/application_info_panel.dart';
 import 'package:flauncher/widgets/focus_decoration.dart';
@@ -66,16 +67,16 @@ class _AppCardState extends State<AppCard> {
       builder: (context) => AspectRatio(
         aspectRatio: 16 / 9,
         child: AnimatedContainer(
-          duration: Duration(milliseconds: 150),
-          curve: Curves.easeInOut,
+          duration: Motion.focus,
+          curve: Motion.curve,
           transformAlignment: Alignment.center,
           transform: _scaleTransform(context),
           child: FocusDecoration(
             focused: Focus.of(context).hasFocus,
             child: Material(
-              borderRadius: BorderRadius.circular(8),
+              color: Surfaces.high,
+              borderRadius: BorderRadius.circular(Radii.md),
               clipBehavior: Clip.antiAlias,
-              elevation: 4,
               child: Stack(
                 children: [
                   InkWell(
@@ -131,7 +132,7 @@ class _AppCardState extends State<AppCard> {
     final scale = _moving
         ? 1.0
         : Focus.of(context).hasFocus
-        ? 1.1
+        ? 1.05
         : 1.0;
     return Matrix4.diagonal3Values(scale, scale, 1.0);
   }

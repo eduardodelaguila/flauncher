@@ -17,6 +17,8 @@
  */
 
 import 'package:flauncher/database.dart';
+import 'package:flauncher/design_tokens.dart';
+import 'package:flauncher/widgets/home/section_header.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/app_card.dart';
 import 'package:flauncher/widgets/empty_category_card.dart';
@@ -28,60 +30,48 @@ class CategoryRow extends StatelessWidget {
   final Category category;
   final List<App> applications;
 
-  CategoryRow({
-    Key? key,
-    required this.category,
-    required this.applications,
-  }) : super(key: key);
+  CategoryRow({Key? key, required this.category, required this.applications}) : super(key: key);
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(left: 16, bottom: 8),
-            child: Text(category.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge!
-                    .copyWith(shadows: [Shadow(color: Colors.black54, offset: Offset(1, 1), blurRadius: 8)])),
-          ),
-          applications.isNotEmpty
-              ? SizedBox(
-                  // Full width, so that a short row stays aligned to the left
-                  width: double.infinity,
-                  height: category.rowHeight.toDouble(),
-                  // Not lazy: every card must exist to be able to receive the focus when wrapping around
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(8),
-                    scrollDirection: Axis.horizontal,
-                    // Lets the zoomed card and its glow overflow
-                    clipBehavior: Clip.none,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var index = 0; index < applications.length; index++) _card(context, index),
-                      ],
-                    ),
-                  ),
-                )
-              : EmptyCategoryCard(category: category),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionHeader(category: category, applicationCount: applications.length),
+      SizedBox(height: Spacing.xs),
+      applications.isNotEmpty
+          ? SizedBox(
+              // Full width, so that a short row stays aligned to the left
+              width: double.infinity,
+              height: category.rowHeight.toDouble(),
+              // Not lazy: every card must exist to be able to receive the focus when wrapping around
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(8),
+                scrollDirection: Axis.horizontal,
+                // Lets the zoomed card and its glow overflow
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (var index = 0; index < applications.length; index++) _card(context, index)],
+                ),
+              ),
+            )
+          : EmptyCategoryCard(category: category),
+    ],
+  );
 
   Widget _card(BuildContext context, int index) => EnsureVisible(
-        key: Key("${category.id}-${applications[index].packageName}"),
-        alignment: 0.1,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: AppCard(
-            category: category,
-            application: applications[index],
-            onMove: (direction) => _onMove(context, direction, index),
-            onMoveEnd: () => _onMoveEnd(context),
-          ),
-        ),
-      );
+    key: Key("${category.id}-${applications[index].packageName}"),
+    alignment: 0.1,
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8),
+      child: AppCard(
+        category: category,
+        application: applications[index],
+        onMove: (direction) => _onMove(context, direction, index),
+        onMoveEnd: () => _onMoveEnd(context),
+      ),
+    ),
+  );
 
   void _onMove(BuildContext context, AxisDirection direction, int index) {
     int? newIndex;
