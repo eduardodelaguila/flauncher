@@ -153,7 +153,10 @@ class CategoryPanelPage extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red[400]),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                          foregroundColor: Theme.of(context).colorScheme.onError,
+                        ),
                         child: Text("Delete"),
                         onPressed: () async {
                           await context.read<AppsService>().deleteCategory(category);

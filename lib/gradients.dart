@@ -18,6 +18,7 @@
 
 import 'dart:math';
 
+import 'package:catppuccin_flutter/catppuccin_flutter.dart';
 import 'package:flutter/widgets.dart';
 
 class FLauncherGradient {
@@ -28,7 +29,62 @@ class FLauncherGradient {
   FLauncherGradient(this.uuid, this.name, this.gradient);
 }
 
+Color _tint(Color base, Color accent) => Color.lerp(base, accent, 0.35)!;
+
 mixin FLauncherGradients {
+  static final mochaNight = FLauncherGradient(
+    "a1f0c6d2-3b7e-4f59-9c1a-6d2e8b4f7a10",
+    "Mocha Night",
+    LinearGradient(
+      colors: [catppuccin.mocha.crust, catppuccin.mocha.base, catppuccin.mocha.surface0],
+      transform: GradientRotation(5.6),
+    ),
+  );
+  static final mochaMauve = FLauncherGradient(
+    "b2e1d7c3-4c8f-4a6a-8d2b-7e3f9c5a8b21",
+    "Mocha Mauve",
+    LinearGradient(
+      colors: [catppuccin.mocha.base, _tint(catppuccin.mocha.base, catppuccin.mocha.mauve)],
+      transform: GradientRotation(5.6),
+    ),
+  );
+  static final mochaSapphire = FLauncherGradient(
+    "c3d2e8b4-5d90-4b7b-9e3c-8f40ad6b9c32",
+    "Mocha Sapphire",
+    LinearGradient(
+      colors: [catppuccin.mocha.crust, _tint(catppuccin.mocha.base, catppuccin.mocha.sapphire)],
+      transform: GradientRotation(pi / 2),
+    ),
+  );
+  static final mochaSunset = FLauncherGradient(
+    "d4c3f9a5-6ea1-4c8c-8f4d-9051be7cad43",
+    "Mocha Sunset",
+    LinearGradient(
+      colors: [
+        catppuccin.mocha.base,
+        _tint(catppuccin.mocha.base, catppuccin.mocha.pink),
+        _tint(catppuccin.mocha.base, catppuccin.mocha.peach),
+      ],
+      transform: GradientRotation(pi / 2),
+    ),
+  );
+  static final macchiatoDusk = FLauncherGradient(
+    "e5b40ab6-7fb2-4d9d-9a5e-a162cf8dbe54",
+    "Macchiato Dusk",
+    LinearGradient(
+      colors: [catppuccin.macchiato.crust, catppuccin.macchiato.base, catppuccin.macchiato.surface0],
+      transform: GradientRotation(1.6),
+    ),
+  );
+  static final frappeHaze = FLauncherGradient(
+    "f6a51bc7-80c3-4eae-8b6f-b273d09ecf65",
+    "Frappé Haze",
+    RadialGradient(colors: [catppuccin.frappe.surface1, catppuccin.frappe.crust], radius: 1.2),
+  );
+
+  /// Used until a gradient has been picked.
+  static FLauncherGradient get fallback => mochaNight;
+
   static final greatWhale = FLauncherGradient(
     "8bbdc190-ff6c-496e-8033-3c217e78da36",
     "Great Whale",
@@ -85,6 +141,12 @@ mixin FLauncherGradients {
   );
 
   static List<FLauncherGradient> get all => [
+        mochaNight,
+        mochaMauve,
+        mochaSapphire,
+        mochaSunset,
+        macchiatoDusk,
+        frappeHaze,
         greatWhale,
         viciousStance,
         teenNotebook,

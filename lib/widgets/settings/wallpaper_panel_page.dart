@@ -57,7 +57,7 @@ class WallpaperPanelPage extends StatelessWidget {
                     duration: Duration(seconds: 8),
                     content: Row(
                       children: [
-                        Icon(Icons.error_outline, color: Colors.red),
+                        Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
                         SizedBox(width: 8),
                         Text("Please install a file explorer in order to pick an image.")
                       ],

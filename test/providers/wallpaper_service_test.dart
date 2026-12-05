@@ -86,7 +86,7 @@ void main() {
 
       final gradient = wallpaperService.gradient;
 
-      expect(gradient, FLauncherGradients.greatWhale);
+      expect(gradient, FLauncherGradients.fallback);
     });
 
     test("with uuid from settings", () async {

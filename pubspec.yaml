@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
+  catppuccin_flutter: ^1.0.0
   drift: ^2.35.4
   image_picker: ^1.2.4
   intl: ^0.20.3

@@ -20,6 +20,7 @@ import 'dart:ui';
 
 import 'package:flauncher/gradients.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flauncher/theme.dart';
 import 'package:flauncher/widgets/ensure_visible.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
@@ -59,7 +60,7 @@ class GradientPanelPage extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   shape: _cardBorder(Focus.of(context).hasFocus),
                   child: InkWell(
-                    autofocus: fLauncherGradient == FLauncherGradients.greatWhale,
+                    autofocus: fLauncherGradient == FLauncherGradients.fallback,
                     onTap: () => context.read<WallpaperService>().setGradient(fLauncherGradient),
                     child: Container(decoration: BoxDecoration(gradient: fLauncherGradient.gradient)),
                   ),
@@ -70,7 +71,7 @@ class GradientPanelPage extends StatelessWidget {
                 child: AnimatedDefaultTextStyle(
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
                         decoration: TextDecoration.underline,
-                        color: Focus.of(context).hasFocus ? Colors.white : null,
+                        color: Focus.of(context).hasFocus ? catppuccinFlavor.lavender : null,
                       ),
                   duration: Duration(milliseconds: 150),
                   child: Text(fLauncherGradient.name, overflow: TextOverflow.ellipsis),
@@ -82,6 +83,6 @@ class GradientPanelPage extends StatelessWidget {
       );
 
   ShapeBorder? _cardBorder(bool hasFocus) => hasFocus
-      ? RoundedRectangleBorder(side: BorderSide(color: Colors.white, width: 2), borderRadius: BorderRadius.circular(4))
+      ? RoundedRectangleBorder(side: BorderSide(color: catppuccinFlavor.lavender, width: 2), borderRadius: BorderRadius.circular(4))
       : null;
 }
