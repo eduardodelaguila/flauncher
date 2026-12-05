@@ -1,0 +1,503 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catppuccin TV Launcher</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#cba6f7',
+        'on-primary': '#11111b',
+        'primary-container': '#3f1e66',
+        'on-primary-container': '#eedbff',
+        'secondary': '#89b4fa',
+        'on-secondary': '#11111b',
+        'secondary-container': '#003062',
+        'on-secondary-container': '#d5e3ff',
+        'tertiary': '#a6e3a1',
+        'on-tertiary': '#11111b',
+        'tertiary-container': '#19511f',
+        'on-tertiary-container': '#c8ffc1',
+        'error': '#f38ba8',
+        'on-error': '#11111b',
+        'warning': '#f9e2af',
+        'on-warning': '#11111b',
+        'peach': '#fab387',
+        'teal': '#94e2d5',
+        'lavender': '#b4befe',
+        'pink': '#f5c2e7',
+        'surface': '#11111b',
+        'surface-container-low': '#181825',
+        'surface-container': '#1e1e2e',
+        'surface-container-high': '#313244',
+        'surface-container-highest': '#45475a',
+        'on-surface': '#cdd6f4',
+        'on-surface-variant': '#a6adc8',
+        'outline': '#585b70',
+        'outline-variant': '#45475a',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Jost"', 'sans-serif'],
+        'headline': ['"Jost"', 'sans-serif'],
+        'title': ['"Ubuntu"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Jost"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'focus-shift': '150ms',
+        'tab-switch': '200ms',
+      },
+      transitionDelay: {
+        'focus-shift': '0ms',
+        'tab-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'focus-shift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'tab-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;family=Ubuntu:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <!-- Root 2-Column TV Launcher Shell -->
+  <div class="min-h-[1024px] bg-surface p-page-margin grid grid-cols-1 lg:grid-cols-[296px_1fr] gap-gutter-lg items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT COLUMN: Clock, Weather Widget, and Future Add-ons / Widgets Space -->
+    <aside class="rounded-2xl bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Clock Block -->
+      <section aria-label="Clock and Date" class="rounded-lg bg-surface-container p-gutter-lg flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-primary uppercase tracking-wider" data-design-text-token="label-sm">Local Time</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">24H</span>
+        </div>
+        <time id="tv-clock" class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">18:34</time>
+        <p id="tv-date" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Friday, December 4</p>
+      </section>
+
+      <!-- Weather Widget (from card-elevated) -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">San Francisco</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Partly Cloudy</p>
+          </div>
+          <span class="material-symbols-outlined text-[32px] text-warning" aria-hidden="true">partly_cloudy_day</span>
+        </header>
+
+        <div class="flex items-baseline justify-between">
+          <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">18°C</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">H: 21° L: 13°</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">water_drop</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">64%</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs justify-end">
+            <span class="material-symbols-outlined text-[16px] text-teal" aria-hidden="true">air</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">11 km/h</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Future Add-ons / Widgets Space (fills remaining column height) -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex-1 rounded-lg bg-surface-container border border-dashed border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+        <header class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">widgets</span>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Add-on Widgets</h2>
+        </header>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Space reserved for future add-ons such as now playing, smart home controls, or upcoming calendar events.
+          </p>
+        </div>
+
+        <footer>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="add-widget-btn" class="inline-flex items-center gap-gutter-sm rounded-full bg-surface-container-high text-on-surface px-4 py-2 transition-colors duration-focus-shift ease-focus-shift hover:bg-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">add_circle</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Widget</span>
+          </button>
+        </footer>
+      </article>
+
+    </aside>
+
+    <!-- RIGHT COLUMN: Divided into 2 Rows (Row 1: Google TV-style Top Bar, Row 2: Categorized App List) -->
+    <main class="flex flex-col gap-gutter-lg min-w-0">
+
+      <!-- ROW 1: Google TV-style Top Bar -->
+      <header class="rounded-2xl bg-surface-container-low px-gutter-lg py-3 flex items-center justify-between gap-gutter-md">
+
+        <!-- First Item: Catppuccin Cat Logo (Static, No Action) -->
+        <div class="flex items-center gap-gutter-sm shrink-0 select-none" aria-label="Catppuccin Logo">
+          <div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center">
+            <!-- Catppuccin Cat Silhouette SVG -->
+            <svg viewBox="0 0 32 32" class="w-6 h-6 text-primary" fill="currentColor" aria-hidden="true">
+              <path d="M7.5 5.5L11.8 9.2C13.1 8.7 14.5 8.5 16 8.5C17.5 8.5 18.9 8.7 20.2 9.2L24.5 5.5C25.1 5 26 5.4 26 6.2V14.5C26.6 15.8 27 17.2 27 18.8C27 23.9 22.1 27.5 16 27.5C9.9 27.5 5 23.9 5 18.8C5 17.2 5.4 15.8 6 14.5V6.2C6 5.4 6.9 5 7.5 5.5ZM11.5 16.5C10.7 16.5 10 17.2 10 18C10 18.8 10.7 19.5 11.5 19.5C12.3 19.5 13 18.8 13 18C13 17.2 12.3 16.5 11.5 16.5ZM20.5 16.5C19.7 16.5 19 17.2 19 18C19 18.8 19.7 19.5 20.5 19.5C21.3 19.5 22 18.8 22 18C22 17.2 21.3 16.5 20.5 16.5ZM14.4 21.2C14.1 21.5 14.3 22 14.8 22H17.2C17.7 22 17.9 21.5 17.6 21.2L16.4 20C16.2 19.8 15.8 19.8 15.6 20L14.4 21.2Z"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Middle Items: Created App Categories (Google TV Pill Tabs) -->
+        <nav data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" aria-label="App Categories" class="flex-1 flex items-center justify-center overflow-x-auto">
+          <div role="tablist" aria-label="App categories" class="inline-flex items-center gap-gutter-sm">
+            <button role="tab" type="button" data-category="all" aria-selected="true" tabindex="0" class="category-tab rounded-full bg-primary text-on-primary px-5 py-2 transition-colors duration-tab-switch ease-tab-switch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">All Apps</span>
+            </button>
+            <button role="tab" type="button" data-category="streaming" aria-selected="false" tabindex="-1" class="category-tab rounded-full text-on-surface-variant px-5 py-2 transition-colors duration-tab-switch ease-tab-switch hover:bg-surface-container-high hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Streaming</span>
+            </button>
+            <button role="tab" type="button" data-category="gaming" aria-selected="false" tabindex="-1" class="category-tab rounded-full text-on-surface-variant px-5 py-2 transition-colors duration-tab-switch ease-tab-switch hover:bg-surface-container-high hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Gaming</span>
+            </button>
+            <button role="tab" type="button" data-category="music" aria-selected="false" tabindex="-1" class="category-tab rounded-full text-on-surface-variant px-5 py-2 transition-colors duration-tab-switch ease-tab-switch hover:bg-surface-container-high hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Music &amp; Audio</span>
+            </button>
+            <button role="tab" type="button" data-category="utilities" aria-selected="false" tabindex="-1" class="category-tab rounded-full text-on-surface-variant px-5 py-2 transition-colors duration-tab-switch ease-tab-switch hover:bg-surface-container-high hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Utilities</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- End Item: Settings Icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" id="settings-btn" aria-label="Open TV settings" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-high text-on-surface shrink-0 transition-colors duration-focus-shift ease-focus-shift hover:bg-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        </button>
+
+      </header>
+
+      <!-- ROW 2: App List with Categories & Apps -->
+      <section aria-label="Installed Applications" class="flex-1 rounded-2xl bg-surface-container p-gutter-xl flex flex-col gap-gutter-xl">
+
+        <!-- Category 1: Streaming -->
+        <div data-category-section="streaming" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">movie</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Streaming</h2>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 apps</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="#jellyfin" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary-container" aria-hidden="true">play_circle</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Jellyfin</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Media Server</p>
+              </div>
+            </a>
+
+            <a href="#youtube" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-error flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-error" aria-hidden="true">smart_display</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">YouTube</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Subscriptions</p>
+              </div>
+            </a>
+
+            <a href="#plex" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-warning flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-warning" aria-hidden="true">live_tv</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Plex</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Home Cinema</p>
+              </div>
+            </a>
+
+            <a href="#stremio" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-secondary-container" aria-hidden="true">theaters</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Stremio</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Add-on Streams</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Category 2: Gaming -->
+        <div data-category-section="gaming" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">sports_esports</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Gaming</h2>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 apps</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="#retroarch" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-secondary-container" aria-hidden="true">stadia_controller</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">RetroArch</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Emulation</p>
+              </div>
+            </a>
+
+            <a href="#moonlight" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-lavender flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary" aria-hidden="true">cast_connected</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Moonlight</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">PC Streaming</p>
+              </div>
+            </a>
+
+            <a href="#steamlink" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-secondary" aria-hidden="true">videogame_asset</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Steam Link</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Big Picture</p>
+              </div>
+            </a>
+
+            <a href="#geforcenow" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-tertiary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-tertiary-container" aria-hidden="true">cloud_queue</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">GeForce NOW</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Cloud Play</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Category 3: Music & Audio -->
+        <div data-category-section="music" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">music_note</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Music &amp; Audio</h2>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 apps</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="#spotify" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-tertiary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-tertiary" aria-hidden="true">graphic_eq</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Spotify</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Playlists</p>
+              </div>
+            </a>
+
+            <a href="#tidal" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-teal flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary" aria-hidden="true">headphones</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tidal</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Hi-Fi Audio</p>
+              </div>
+            </a>
+
+            <a href="#somafm" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-pink flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary" aria-hidden="true">radio</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">SomaFM</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Ambient Radio</p>
+              </div>
+            </a>
+
+            <a href="#ytmusic" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-error flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-error" aria-hidden="true">album</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">YT Music</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Mixes &amp; Live</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Category 4: Utilities -->
+        <div data-category-section="utilities" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-peach" aria-hidden="true">tune</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Utilities</h2>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 apps</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="#smarttube" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-peach flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary" aria-hidden="true">ondemand_video</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">SmartTube</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Ad-Free Player</p>
+              </div>
+            </a>
+
+            <a href="#sendfiles" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-primary" aria-hidden="true">swap_horiz</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Send Files</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">LAN Transfer</p>
+              </div>
+            </a>
+
+            <a href="#kodi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-secondary-container" aria-hidden="true">folder_open</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Kodi</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Media Hub</p>
+              </div>
+            </a>
+
+            <a href="#vlc" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full rounded-md bg-surface-container-high p-gutter-md flex flex-col gap-gutter-md transition-transform duration-focus-shift ease-focus-shift hover:bg-surface-container-highest hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="w-11 h-11 rounded-DEFAULT bg-warning flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] text-on-warning" aria-hidden="true">perm_media</span>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">VLC</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Local Player</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Interactive Category Tab Filtering & Live Clock -->
+  <script>
+    (function () {
+      const clockEl = document.getElementById('tv-clock');
+      const dateEl = document.getElementById('tv-date');
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        if (clockEl) clockEl.textContent = hh + ':' + mm;
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric'
+          });
+        }
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      const tabs = Array.from(document.querySelectorAll('.category-tab'));
+      const sections = Array.from(document.querySelectorAll('[data-category-section]'));
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const selected = tab.getAttribute('data-category');
+
+          tabs.forEach(function (t) {
+            const isActive = t === tab;
+            t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            t.setAttribute('tabindex', isActive ? '0' : '-1');
+            if (isActive) {
+              t.classList.add('bg-primary', 'text-on-primary');
+              t.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-high', 'hover:text-on-surface');
+            } else {
+              t.classList.remove('bg-primary', 'text-on-primary');
+              t.classList.add('text-on-surface-variant', 'hover:bg-surface-container-high', 'hover:text-on-surface');
+            }
+          });
+
+          sections.forEach(function (sec) {
+            const cat = sec.getAttribute('data-category-section');
+            if (selected === 'all' || selected === cat) {
+              sec.classList.remove('hidden');
+            } else {
+              sec.classList.add('hidden');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+
+</body></html>
