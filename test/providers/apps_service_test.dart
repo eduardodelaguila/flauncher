@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/app_classifier.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,7 +38,8 @@ void main() {
               'version': '1.0.0',
               'banner': null,
               'icon': null,
-              'sideloaded': false
+              'sideloaded': false,
+              'category': AndroidAppCategory.video
             },
             {
               'packageName': 'me.efesser.flauncher.2',
@@ -45,7 +47,8 @@ void main() {
               'version': '2.0.0',
               'banner': null,
               'icon': null,
-              'sideloaded': true
+              'sideloaded': true,
+              'category': AndroidAppCategory.audio
             }
           ]));
       when(database.listApplications()).thenAnswer((_) => Future.value([
@@ -66,12 +69,7 @@ void main() {
               sideloaded: true,
             ),
           ]));
-      final tvApplicationsCategory = fakeCategory(name: "TV Applications");
-      final nonTvApplicationsCategory = fakeCategory(name: "Non-TV Applications");
-      when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value([
-            CategoryWithApps(tvApplicationsCategory, []),
-            CategoryWithApps(nonTvApplicationsCategory, []),
-          ]));
+      final categories = _stubCategories(database, []);
       when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(0));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
       when(database.wasCreated).thenReturn(true);
@@ -102,30 +100,25 @@ void main() {
         database.listCategoriesWithVisibleApps(),
         database.listApplications(),
         database.insertCategory(
-          CategoriesCompanion.insert(name: "TV Applications", order: 0),
-        ),
-        database.updateCategory(
-          tvApplicationsCategory.id,
-          CategoriesCompanion(type: Value(CategoryType.grid)),
+          CategoriesCompanion.insert(name: "Music", order: 0),
         ),
         database.insertAppsCategories([
           AppsCategoriesCompanion.insert(
-            categoryId: tvApplicationsCategory.id,
-            appPackageName: "me.efesser.flauncher",
-            order: 0,
-          )
-        ]),
-        database.insertCategory(
-          CategoriesCompanion.insert(name: "Non-TV Applications", order: 0),
-        ),
-        database.insertAppsCategories([
-          AppsCategoriesCompanion.insert(
-            categoryId: nonTvApplicationsCategory.id,
+            categoryId: categories.last.category.id,
             appPackageName: "me.efesser.flauncher.2",
             order: 0,
           )
         ]),
-        database.listCategoriesWithVisibleApps(),
+        database.insertCategory(
+          CategoriesCompanion.insert(name: "Streaming", order: 0),
+        ),
+        database.insertAppsCategories([
+          AppsCategoriesCompanion.insert(
+            categoryId: categories.first.category.id,
+            appPackageName: "me.efesser.flauncher",
+            order: 0,
+          )
+        ]),
       ]);
     });
 
@@ -240,6 +233,28 @@ void main() {
     expect(isDefaultLauncher, isTrue);
   });
 
+  test("groupByAppCategory reuses categories and ignores hidden apps and empty groups", () async {
+    final channel = MockFLauncherChannel();
+    final database = MockFLauncherDatabase();
+    final gamesCategory = fakeCategory(name: "Games");
+    final appsService = await _buildInitialisedAppsService(channel, database, []);
+    when(channel.getApplications()).thenAnswer((_) => Future.value([]));
+    when(database.listApplications()).thenAnswer((_) => Future.value([
+          fakeApp(packageName: "com.retroarch"),
+          fakeApp(packageName: "com.netflix.ninja", hidden: true),
+        ]));
+    when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(3));
+    final categories = _stubCategories(database, [CategoryWithApps(gamesCategory, [])]);
+    await appsService.unHideApplication(fakeApp()); // reloads apps and categories
+
+    await appsService.groupByAppCategory();
+
+    verifyNever(database.insertCategory(any));
+    verify(database.insertAppsCategories(
+        [AppsCategoriesCompanion.insert(categoryId: gamesCategory.id, appPackageName: "com.retroarch", order: 3)]));
+    expect(categories, hasLength(1));
+  });
+
   test("addToCategory adds app to category", () async {
     final channel = MockFLauncherChannel();
     final database = MockFLauncherDatabase();
@@ -265,6 +280,25 @@ void main() {
 
     verify(database.deleteAppCategory(category.id, app.packageName));
     verify(database.listCategoriesWithVisibleApps());
+  });
+
+  test("moveToCategory adds app to the new category and removes it from the old one", () async {
+    final channel = MockFLauncherChannel();
+    final database = MockFLauncherDatabase();
+    final appsService = await _buildInitialisedAppsService(channel, database, []);
+    final app = fakeApp(packageName: "app.to.be.moved");
+    final from = fakeCategory(name: "From");
+    final to = fakeCategory(name: "To");
+    when(database.nextAppCategoryOrder(to.id)).thenAnswer((_) => Future.value(2));
+
+    await appsService.moveToCategory(app, from, to);
+
+    verifyInOrder([
+      database.insertAppsCategories(
+          [AppsCategoriesCompanion.insert(categoryId: to.id, appPackageName: app.packageName, order: 2)]),
+      database.deleteAppCategory(from.id, app.packageName),
+      database.listCategoriesWithVisibleApps(),
+    ]);
   });
 
   test("saveOrderInCategory persists apps order from memory to database", () async {
@@ -446,6 +480,16 @@ void main() {
     verify(database.updateCategory(category.id, CategoriesCompanion(rowHeight: Value(120))));
     verify(database.listCategoriesWithVisibleApps());
   });
+}
+
+/// Makes inserted categories show up in subsequent listings.
+List<CategoryWithApps> _stubCategories(MockFLauncherDatabase database, List<CategoryWithApps> categories) {
+  when(database.insertCategory(any)).thenAnswer((invocation) async {
+    final companion = invocation.positionalArguments[0] as CategoriesCompanion;
+    categories.insert(0, CategoryWithApps(fakeCategory(name: companion.name.value), []));
+  });
+  when(database.listCategoriesWithVisibleApps()).thenAnswer((_) => Future.value(List.of(categories)));
+  return categories;
 }
 
 Future<AppsService> _buildInitialisedAppsService(

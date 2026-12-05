@@ -128,11 +128,22 @@ Widget _appCard(BuildContext context, App application) => Card(
                 constraints: BoxConstraints(),
                 splashRadius: 20,
                 icon: Icon(Icons.add_box_outlined),
-                onPressed: () => showDialog<Category>(
+                onPressed: () => showDialog<bool>(
                   context: context,
                   builder: (_) => AddToCategoryDialog(application),
                 ),
               ),
+            IconButton(
+              constraints: BoxConstraints(),
+              splashRadius: 20,
+              icon: Icon(application.hidden ? Icons.visibility : Icons.visibility_off_outlined),
+              onPressed: () {
+                final appsService = context.read<AppsService>();
+                application.hidden
+                    ? appsService.unHideApplication(application)
+                    : appsService.hideApplication(application);
+              },
+            ),
             IconButton(
               constraints: BoxConstraints(),
               splashRadius: 20,

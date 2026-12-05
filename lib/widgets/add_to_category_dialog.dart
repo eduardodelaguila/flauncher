@@ -18,37 +18,52 @@
 
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flauncher/widgets/focus_keyboard_listener.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class AddToCategoryDialog extends StatelessWidget {
   final App application;
 
-  AddToCategoryDialog(this.application);
+  /// When set, the application is moved out of this category instead of only being added to the chosen one.
+  final Category? moveFrom;
+
+  AddToCategoryDialog(this.application, {this.moveFrom});
+
+  /// Categories which don't contain [application] yet.
+  static List<Category> availableCategories(AppsService appsService, App application) => appsService.categoriesWithApps
+      .where((element) => !element.applications.any((app) => app.packageName == application.packageName))
+      .map((categoryWithApps) => categoryWithApps.category)
+      .toList();
 
   @override
   Widget build(BuildContext context) => Selector<AppsService, List<Category>>(
-        selector: (_, appsService) => appsService.categoriesWithApps
-            .where((element) => !element.applications.any((app) => app.packageName == application.packageName))
-            .map((categoryWithApps) => categoryWithApps.category)
-            .toList(),
-        builder: (context, categories, _) => SimpleDialog(
-          title: Text("Add to..."),
-          contentPadding: EdgeInsets.all(16),
-          children: categories
-              .map(
-                (category) => Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    onTap: () async {
-                      await context.read<AppsService>().addToCategory(application, category);
-                      Navigator.of(context).pop();
-                    },
-                    title: Text(category.name),
+        selector: (_, appsService) => availableCategories(appsService, application),
+        builder: (context, categories, _) => IgnoreValidationKeyRepeats(
+          child: SimpleDialog(
+            title: Text(moveFrom == null ? "Add to..." : "Move to..."),
+            contentPadding: EdgeInsets.all(16),
+            children: categories
+                .map(
+                  (category) => Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      autofocus: category == categories.first,
+                      onTap: () async {
+                        final appsService = context.read<AppsService>();
+                        if (moveFrom == null) {
+                          await appsService.addToCategory(application, category);
+                        } else {
+                          await appsService.moveToCategory(application, moveFrom!, category);
+                        }
+                        Navigator.of(context).pop(true);
+                      },
+                      title: Text(category.name),
+                    ),
                   ),
-                ),
-              )
-              .toList(),
+                )
+                .toList(),
+          ),
         ),
       );
 }

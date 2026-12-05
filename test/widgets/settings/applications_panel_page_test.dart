@@ -145,9 +145,40 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.byType(ApplicationInfoPanel), findsOneWidget);
+  });
+
+  testWidgets("'Hide' hides the application", (tester) async {
+    final appsService = MockAppsService();
+    final application = fakeApp(banner: kTransparentImage, icon: kTransparentImage);
+    when(appsService.applications).thenReturn([application]);
+
+    await _pumpWidgetWithProviders(tester, appsService);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    verify(appsService.hideApplication(application));
+  });
+
+  testWidgets("'Unhide' unhides the application", (tester) async {
+    final appsService = MockAppsService();
+    final application = fakeApp(banner: kTransparentImage, icon: kTransparentImage, hidden: true);
+    when(appsService.applications).thenReturn([application]);
+
+    await _pumpWidgetWithProviders(tester, appsService);
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined)); // hidden applications tab
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.pumpAndSettle();
+
+    verify(appsService.unHideApplication(application));
   });
 }
 

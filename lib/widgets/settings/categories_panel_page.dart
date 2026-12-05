@@ -42,15 +42,29 @@ class CategoriesPanelPage extends StatelessWidget {
               ),
             ),
           ),
-          TextButton.icon(
-            icon: Icon(Icons.add),
-            label: Text("Add Category"),
-            onPressed: () async {
-              final categoryName = await showDialog<String>(context: context, builder: (_) => AddCategoryDialog());
-              if (categoryName != null) {
-                await context.read<AppsService>().addCategory(categoryName);
-              }
-            },
+          // Same width for both buttons, otherwise D-pad navigation may skip the narrower one
+          IntrinsicWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextButton.icon(
+                  icon: Icon(Icons.add),
+                  label: Text("Add Category"),
+                  onPressed: () async {
+                    final categoryName =
+                        await showDialog<String>(context: context, builder: (_) => AddCategoryDialog());
+                    if (categoryName != null) {
+                      await context.read<AppsService>().addCategory(categoryName);
+                    }
+                  },
+                ),
+                TextButton.icon(
+                  icon: Icon(Icons.auto_awesome_motion),
+                  label: Text("Group by app category"),
+                  onPressed: () => context.read<AppsService>().groupByAppCategory(),
+                ),
+              ],
+            ),
           ),
         ],
       );

@@ -22,8 +22,10 @@ import 'dart:ui';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flauncher/theme.dart';
 import 'package:flauncher/widgets/apps_grid.dart';
 import 'package:flauncher/widgets/category_row.dart';
+import 'package:flauncher/widgets/home_focus.dart';
 import 'package:flauncher/widgets/settings/settings_panel.dart';
 import 'package:flauncher/widgets/time_widget.dart';
 import 'package:flutter/material.dart';
@@ -37,15 +39,22 @@ class FLauncher extends StatelessWidget {
           Consumer<WallpaperService>(
             builder: (_, wallpaper, __) => _wallpaper(context, wallpaper.wallpaperBytes, wallpaper.gradient.gradient),
           ),
-          Scaffold(
-            backgroundColor: Colors.transparent,
-            appBar: _appBar(context),
-            body: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Consumer<AppsService>(
-                builder: (context, appsService, _) => appsService.initialized
-                    ? SingleChildScrollView(child: _categories(appsService.categoriesWithApps))
-                    : _emptyState(context),
+          HomeFocus(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: _appBar(context),
+              body: Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Consumer<AppsService>(
+                  builder: (context, appsService, _) => appsService.initialized
+                      ? SingleChildScrollView(
+                          controller: HomeFocus.scrollControllerOf(context),
+                          // Inside the scroll view, so that the glow of the focused card isn't clipped
+                          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: _categories(appsService.categoriesWithApps),
+                        )
+                      : _emptyState(context),
+                ),
               ),
             ),
           ),
@@ -88,12 +97,17 @@ class FLauncher extends StatelessWidget {
                   child: Icon(Icons.settings_outlined, color: Colors.black54),
                 ),
               ),
-              IconButton(
-                padding: EdgeInsets.all(2),
-                constraints: BoxConstraints(),
-                splashRadius: 20,
-                icon: Icon(Icons.settings_outlined),
-                onPressed: () => showDialog(context: context, builder: (_) => SettingsPanel()),
+              HomeFocusTarget(
+                item: settingsItem,
+                builder: (context, focusNode) => IconButton(
+                  focusNode: focusNode,
+                  focusColor: catppuccinFlavor.lavender.withAlpha(0x99),
+                  padding: EdgeInsets.all(2),
+                  constraints: BoxConstraints(),
+                  splashRadius: 20,
+                  icon: Icon(Icons.settings_outlined),
+                  onPressed: () => showDialog(context: context, builder: (_) => SettingsPanel()),
+                ),
               ),
             ],
           ),

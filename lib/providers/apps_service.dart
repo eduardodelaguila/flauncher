@@ -20,6 +20,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:drift/drift.dart';
+import 'package:flauncher/app_classifier.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flutter/foundation.dart' hide Category;
@@ -31,6 +32,9 @@ class AppsService extends ChangeNotifier {
 
   List<App> _applications = [];
   List<CategoryWithApps> _categoriesWithApps = [];
+
+  /// Android's category of each installed app, read again from the system on every start.
+  final Map<String, int?> _androidCategories = {};
 
   bool get initialized => _initialized;
 
@@ -47,13 +51,15 @@ class AppsService extends ChangeNotifier {
   Future<void> _init() async {
     await _refreshState(shouldNotifyListeners: false);
     if (_database.wasCreated) {
-      await _initDefaultCategories();
+      await groupByAppCategory(shouldNotifyListeners: false);
     }
     _fLauncherChannel.addAppsChangedListener((event) async {
       switch (event["action"]) {
         case "PACKAGE_ADDED":
         case "PACKAGE_CHANGED":
-          await _database.persistApps((event["activitiesInfo"] as List<dynamic>).map(_buildAppCompanion).toList());
+          final activitiesInfo = event["activitiesInfo"] as List<dynamic>;
+          _storeAndroidCategories(activitiesInfo);
+          await _database.persistApps(activitiesInfo.map(_buildAppCompanion).toList());
           break;
         case "PACKAGE_REMOVED":
           await _database.deleteApps([event["packageName"]]);
@@ -77,43 +83,49 @@ class AppsService extends ChangeNotifier {
         sideloaded: Value(data["sideloaded"]),
       );
 
-  Future<void> _initDefaultCategories() => _database.transaction(() async {
-        final tvApplications = _applications.where((element) => element.sideloaded == false);
-        final nonTvApplications = _applications.where((element) => element.sideloaded == true);
-        if (tvApplications.isNotEmpty) {
-          await addCategory("TV Applications", shouldNotifyListeners: false);
-          final tvAppsCategory =
-              _categoriesWithApps.map((e) => e.category).firstWhere((element) => element.name == "TV Applications");
-          await setCategoryType(
-            tvAppsCategory,
-            CategoryType.grid,
-            shouldNotifyListeners: false,
-          );
-          for (final app in tvApplications) {
-            await addToCategory(app, tvAppsCategory, shouldNotifyListeners: false);
-          }
+  void _storeAndroidCategories(List<dynamic> activitiesInfo) {
+    for (final data in activitiesInfo) {
+      _androidCategories[data["packageName"]] = data["category"];
+    }
+  }
+
+  /// Adds every visible app to the category matching its [AppGroup], creating the categories which don't exist yet.
+  /// Existing categories are never removed.
+  Future<void> groupByAppCategory({bool shouldNotifyListeners = true}) async {
+    await _database.transaction(() async {
+      final groups = <AppGroup, List<App>>{};
+      for (final app in _applications.where((app) => !app.hidden)) {
+        final group = classifyApp(app.packageName, _androidCategories[app.packageName]);
+        groups.putIfAbsent(group, () => []).add(app);
+      }
+      // New categories are inserted at the top, hence the reverse order
+      for (final group in AppGroup.values.reversed) {
+        final applications = groups[group];
+        if (applications == null) {
+          continue;
         }
-        if (nonTvApplications.isNotEmpty) {
-          await addCategory(
-            "Non-TV Applications",
-            shouldNotifyListeners: false,
-          );
-          final nonTvAppsCategory =
-              _categoriesWithApps.map((e) => e.category).firstWhere((element) => element.name == "Non-TV Applications");
-          for (final app in nonTvApplications) {
-            await addToCategory(
-              app,
-              nonTvAppsCategory,
-              shouldNotifyListeners: false,
-            );
-          }
+        if (_findCategory(group.categoryName) == null) {
+          await addCategory(group.categoryName, shouldNotifyListeners: false);
         }
-        _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-      });
+        final category = _findCategory(group.categoryName)!;
+        for (final app in applications) {
+          await addToCategory(app, category, shouldNotifyListeners: false);
+        }
+      }
+    });
+    if (shouldNotifyListeners) {
+      notifyListeners();
+    }
+  }
+
+  Category? _findCategory(String name) =>
+      _categoriesWithApps.map((e) => e.category).where((category) => category.name == name).firstOrNull;
 
   Future<void> _refreshState({bool shouldNotifyListeners = true}) async {
     await _database.transaction(() async {
-      final appsFromSystem = (await _fLauncherChannel.getApplications()).map(_buildAppCompanion).toList();
+      final activitiesInfo = await _fLauncherChannel.getApplications();
+      _storeAndroidCategories(activitiesInfo);
+      final appsFromSystem = activitiesInfo.map(_buildAppCompanion).toList();
 
       final uninstalledApplications = (await _database.listApplications())
           .where((app) => !appsFromSystem.any((systemApp) => systemApp.packageName.value == app.packageName))
@@ -158,6 +170,15 @@ class AppsService extends ChangeNotifier {
 
   Future<void> removeFromCategory(App app, Category category) async {
     await _database.deleteAppCategory(category.id, app.packageName);
+    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    notifyListeners();
+  }
+
+  Future<void> moveToCategory(App app, Category from, Category to) async {
+    await _database.transaction(() async {
+      await addToCategory(app, to, shouldNotifyListeners: false);
+      await _database.deleteAppCategory(from.id, app.packageName);
+    });
     _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
     notifyListeners();
   }

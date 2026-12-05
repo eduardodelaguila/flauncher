@@ -21,12 +21,14 @@ package me.efesser.flauncher
 import android.content.Intent
 import android.content.Intent.*
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.UserHandle
 import android.provider.Settings
 import androidx.annotation.NonNull
@@ -136,7 +138,20 @@ class MainActivity : FlutterActivity() {
             "icon" to activityInfo.loadIcon(packageManager)?.let(::drawableToByteArray),
             "version" to packageManager.getPackageInfo(activityInfo.packageName, 0).versionName,
             "sideloaded" to sideloaded,
+            "category" to getAppCategory(activityInfo.applicationInfo),
     )
+
+    @Suppress("DEPRECATION")
+    private fun getAppCategory(applicationInfo: ApplicationInfo): Int {
+        val category = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            applicationInfo.category
+        } else {
+            ApplicationInfo.CATEGORY_UNDEFINED
+        }
+        // Older games only set the deprecated flag
+        val isGame = applicationInfo.flags and ApplicationInfo.FLAG_IS_GAME != 0
+        return if (category == ApplicationInfo.CATEGORY_UNDEFINED && isGame) ApplicationInfo.CATEGORY_GAME else category
+    }
 
     private fun launchApp(packageName: String) = try {
         val intent = packageManager.getLeanbackLaunchIntentForPackage(packageName)

@@ -988,6 +988,16 @@ class MockAppsService extends _i1.Mock implements _i13.AppsService {
           as bool);
 
   @override
+  _i6.Future<void> groupByAppCategory({bool? shouldNotifyListeners = true}) =>
+      (super.noSuchMethod(
+        Invocation.method(#groupByAppCategory, [], {
+          #shouldNotifyListeners: shouldNotifyListeners,
+        }),
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
+
+  @override
   _i6.Future<void> launchApp(_i3.App? app) => (super.noSuchMethod(
     Invocation.method(#launchApp, [app]),
     returnValue: _i6.Future<void>.value(),
@@ -1043,6 +1053,17 @@ class MockAppsService extends _i1.Mock implements _i13.AppsService {
         returnValue: _i6.Future<void>.value(),
         returnValueForMissingStub: _i6.Future<void>.value(),
       ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> moveToCategory(
+    _i3.App? app,
+    _i3.Category? from,
+    _i3.Category? to,
+  ) => (super.noSuchMethod(
+    Invocation.method(#moveToCategory, [app, from, to]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
   _i6.Future<void> saveOrderInCategory(_i3.Category? category) =>

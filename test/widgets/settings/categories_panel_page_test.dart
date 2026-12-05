@@ -103,6 +103,17 @@ void main() {
 
     expect(find.byType(AddCategoryDialog), findsOneWidget);
   });
+
+  testWidgets("'Group by app category' groups apps", (tester) async {
+    final appsService = MockAppsService();
+    when(appsService.categoriesWithApps).thenReturn([]);
+    await _pumpWidgetWithProviders(tester, appsService);
+
+    await tester.tap(find.text("Group by app category"));
+    await tester.pumpAndSettle();
+
+    verify(appsService.groupByAppCategory());
+  });
 }
 
 Future<void> _pumpWidgetWithProviders(WidgetTester tester, AppsService appsService) async {

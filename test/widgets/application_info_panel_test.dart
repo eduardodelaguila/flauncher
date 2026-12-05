@@ -20,6 +20,7 @@ import 'dart:ui';
 
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flauncher/widgets/add_to_category_dialog.dart';
 import 'package:flauncher/widgets/application_info_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,7 +53,6 @@ void main() {
     when(appsService.applications).thenReturn([app]);
     await _pumpWidgetWithProviders(tester, appsService, null, app);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     verify(appsService.launchApp(app));
@@ -74,7 +74,6 @@ void main() {
     when(appsService.applications).thenReturn([]);
     await _pumpWidgetWithProviders(tester, appsService, category, app);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -100,9 +99,59 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     verify(appsService.removeFromCategory(app, category));
+  });
+
+  testWidgets("'Move to...' moves the app to the chosen category", (tester) async {
+    final appsService = MockAppsService();
+    final category = fakeCategory(name: "Category 1", order: 0);
+    final otherCategory = fakeCategory(name: "Category 2", order: 1);
+    final app = fakeApp(
+      packageName: "me.efesser.flauncher",
+      name: "FLauncher",
+      version: "1.0.0",
+      banner: kTransparentImage,
+      icon: kTransparentImage,
+    );
+    when(appsService.categoriesWithApps).thenReturn([
+      CategoryWithApps(category, [app]),
+      CategoryWithApps(otherCategory, []),
+    ]);
+    when(appsService.applications).thenReturn([]);
+    await _pumpWidgetWithProviders(tester, appsService, category, app);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(AddToCategoryDialog), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    verify(appsService.moveToCategory(app, category, otherCategory));
+    verifyNever(appsService.addToCategory(any, any));
+    expect(find.byType(AddToCategoryDialog), findsNothing);
+  });
+
+  testWidgets("'Move to...' is not offered without another category", (tester) async {
+    final appsService = MockAppsService();
+    final category = fakeCategory(name: "Category 1", order: 0);
+    final app = fakeApp(
+      packageName: "me.efesser.flauncher",
+      name: "FLauncher",
+      version: "1.0.0",
+      banner: kTransparentImage,
+      icon: kTransparentImage,
+    );
+    when(appsService.categoriesWithApps).thenReturn([
+      CategoryWithApps(category, [app]),
+    ]);
+    when(appsService.applications).thenReturn([]);
+    await _pumpWidgetWithProviders(tester, appsService, category, app);
+
+    expect(find.text("Move to..."), findsNothing);
   });
 
   testWidgets("'App info' calls AppsService", (tester) async {
@@ -121,7 +170,6 @@ void main() {
     when(appsService.applications).thenReturn([]);
     await _pumpWidgetWithProviders(tester, appsService, category, app);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -146,7 +194,6 @@ void main() {
     when(appsService.applications).thenReturn([]);
     await _pumpWidgetWithProviders(tester, appsService, category, app);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

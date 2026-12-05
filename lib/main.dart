@@ -26,6 +26,8 @@ import 'flauncher_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Driven by a remote control: the focus highlight must not depend on the last input being a key
+  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
 
   final sharedPreferences = await SharedPreferences.getInstance();
   final imagePicker = ImagePicker();

@@ -21,6 +21,23 @@ import 'package:flutter/services.dart';
 
 const longPressableKeys = [LogicalKeyboardKey.select, LogicalKeyboardKey.enter, LogicalKeyboardKey.gameButtonA];
 
+/// Swallows the repeats of a validation key, so that a key still held since a long press can't activate anything in
+/// what that long press has opened.
+class IgnoreValidationKeyRepeats extends StatelessWidget {
+  final Widget child;
+
+  IgnoreValidationKeyRepeats({Key? key, required this.child}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        onKeyEvent: (_, keyEvent) => keyEvent is KeyRepeatEvent && longPressableKeys.contains(keyEvent.logicalKey)
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored,
+        child: child,
+      );
+}
+
 class FocusKeyboardListener extends StatefulWidget {
   final WidgetBuilder builder;
   final KeyEventResult Function(LogicalKeyboardKey)? onPressed;

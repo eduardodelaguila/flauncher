@@ -45,14 +45,23 @@ ThemeData fLauncherTheme() {
     cardColor: flavor.surface0,
     canvasColor: flavor.surface0,
     scaffoldBackgroundColor: flavor.base,
-    focusColor: flavor.lavender.withAlpha(0x33),
+    focusColor: flavor.lavender.withAlpha(0x66),
     dividerColor: flavor.surface1,
     iconTheme: IconThemeData(color: flavor.text),
     dialogTheme: DialogThemeData(backgroundColor: flavor.base),
     appBarTheme: AppBarTheme(elevation: 0, backgroundColor: Colors.transparent, foregroundColor: flavor.text),
     typography: typography,
     textTheme: textTheme.copyWith(bodySmall: textTheme.bodySmall!.copyWith(color: flavor.subtext0)),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: flavor.text)),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: flavor.text).copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused) ? flavor.lavender.withAlpha(0x40) : null,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused) ? BorderSide(color: flavor.lavender, width: 2) : null,
+        ),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected) ? accent : null,

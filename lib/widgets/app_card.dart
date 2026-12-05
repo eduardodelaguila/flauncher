@@ -22,7 +22,9 @@ import 'dart:ui';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/application_info_panel.dart';
+import 'package:flauncher/widgets/focus_decoration.dart';
 import 'package:flauncher/widgets/focus_keyboard_listener.dart';
+import 'package:flauncher/widgets/home_focus.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -34,7 +36,6 @@ const _validationKeys = [LogicalKeyboardKey.select, LogicalKeyboardKey.enter, Lo
 class AppCard extends StatefulWidget {
   final Category category;
   final App application;
-  final bool autofocus;
   final void Function(AxisDirection) onMove;
   final VoidCallback onMoveEnd;
 
@@ -42,7 +43,6 @@ class AppCard extends StatefulWidget {
     Key? key,
     required this.category,
     required this.application,
-    required this.autofocus,
     required this.onMove,
     required this.onMoveEnd,
   }) : super(key: key);
@@ -63,63 +63,69 @@ class _AppCardState extends State<AppCard> {
   }
 
   @override
-  Widget build(BuildContext context) => FocusKeyboardListener(
-        onPressed: (key) => _onPressed(context, key),
-        onLongPress: (key) => _onLongPress(context, key),
-        builder: (context) => AspectRatio(
-          aspectRatio: 16 / 9,
-          child: AnimatedContainer(
-            duration: Duration(milliseconds: 150),
-            curve: Curves.easeInOut,
-            transformAlignment: Alignment.center,
-            transform: _scaleTransform(context),
-            child: Material(
-              borderRadius: BorderRadius.circular(8),
-              clipBehavior: Clip.antiAlias,
-              elevation: 4,
-              child: Stack(
-                children: [
-                  InkWell(
-                    autofocus: widget.autofocus,
-                    focusColor: Colors.transparent,
-                    onTap: () => _onPressed(context, null),
-                    onLongPress: () => _onLongPress(context, null),
-                    child: widget.application.banner != null
-                        ? Ink.image(image: _cachedMemoryImage(widget.application.banner!), fit: BoxFit.cover)
-                        : Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Ink.image(image: _cachedMemoryImage(widget.application.icon!)),
-                                ),
-                                Flexible(
-                                  flex: 3,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(left: 8),
-                                    child: Text(
-                                      widget.application.name,
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                      overflow: TextOverflow.ellipsis,
-                                      maxLines: 3,
+  Widget build(BuildContext context) => HomeFocusTarget(
+        item: (categoryId: widget.category.id, packageName: widget.application.packageName),
+        builder: (_, focusNode) => FocusKeyboardListener(
+          onPressed: (key) => _onPressed(context, key),
+          onLongPress: (key) => _onLongPress(context, focusNode, key),
+          builder: (context) => AspectRatio(
+            aspectRatio: 16 / 9,
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: 150),
+              curve: Curves.easeInOut,
+              transformAlignment: Alignment.center,
+              transform: _scaleTransform(context),
+              child: FocusDecoration(
+                focused: Focus.of(context).hasFocus,
+                child: Material(
+                  borderRadius: BorderRadius.circular(8),
+                  clipBehavior: Clip.antiAlias,
+                  elevation: 4,
+                  child: Stack(
+                    children: [
+                      InkWell(
+                        focusNode: focusNode,
+                        focusColor: Colors.transparent,
+                        onTap: () => _onPressed(context, null),
+                        onLongPress: () => _onLongPress(context, focusNode, null),
+                        child: widget.application.banner != null
+                            ? Ink.image(image: _cachedMemoryImage(widget.application.banner!), fit: BoxFit.cover)
+                            : Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Ink.image(image: _cachedMemoryImage(widget.application.icon!)),
                                     ),
-                                  ),
-                                )
-                              ],
-                            ),
-                          ),
+                                    Flexible(
+                                      flex: 3,
+                                      child: Padding(
+                                        padding: EdgeInsets.only(left: 8),
+                                        child: Text(
+                                          widget.application.name,
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 3,
+                                        ),
+                                      ),
+                                    )
+                                  ],
+                                ),
+                              ),
+                      ),
+                      if (_moving) ..._arrows(),
+                      IgnorePointer(
+                        child: AnimatedOpacity(
+                          duration: Duration(milliseconds: 150),
+                          curve: Curves.easeInOut,
+                          opacity: Focus.of(context).hasFocus ? 0 : 0.10,
+                          child: Container(color: Colors.black),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (_moving) ..._arrows(),
-                  IgnorePointer(
-                    child: AnimatedOpacity(
-                      duration: Duration(milliseconds: 150),
-                      curve: Curves.easeInOut,
-                      opacity: Focus.of(context).hasFocus ? 0 : 0.10,
-                      child: Container(color: Colors.black),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -183,8 +189,10 @@ class _AppCardState extends State<AppCard> {
     return KeyEventResult.ignored;
   }
 
-  KeyEventResult _onLongPress(BuildContext context, LogicalKeyboardKey? key) {
+  KeyEventResult _onLongPress(BuildContext context, FocusNode focusNode, LogicalKeyboardKey? key) {
     if (!_moving && (key == null || longPressableKeys.contains(key))) {
+      // A long press by touch doesn't focus the card by itself
+      focusNode.requestFocus();
       _showPanel(context);
       return KeyEventResult.handled;
     }

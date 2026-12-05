@@ -24,6 +24,7 @@ import 'package:flauncher/gradients.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flauncher/widgets/app_card.dart';
 import 'package:flauncher/widgets/application_info_panel.dart';
 import 'package:flauncher/widgets/apps_grid.dart';
 import 'package:flauncher/widgets/category_row.dart';
@@ -157,13 +158,98 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsPanelPage), findsOneWidget);
+  });
+
+  testWidgets("Left and right wrap around a row longer than the screen", (tester) async {
+    final home = _Home([
+      CategoryWithApps(fakeCategory(name: "Favorites", type: CategoryType.row), _apps("a", 12)),
+    ]);
+    await home.pump(tester);
+    expect(_focusedApp(), "a.0");
+
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(_focusedApp(), "a.11");
+    _expectFocusedCardOnScreen(tester);
+
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedApp(), "a.0");
+    _expectFocusedCardOnScreen(tester);
+  });
+
+  testWidgets("Up and down loop through rows which remember their card", (tester) async {
+    final home = _Home([
+      CategoryWithApps(fakeCategory(name: "Favorites", type: CategoryType.row), _apps("a", 10)),
+      CategoryWithApps(fakeCategory(name: "Music", type: CategoryType.row), _apps("b", 10)),
+      CategoryWithApps(fakeCategory(name: "Games", type: CategoryType.row), _apps("c", 3)),
+    ]);
+    await home.pump(tester);
+
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedApp(), "b.0");
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedApp(), "a.9");
+    _expectFocusedCardOnScreen(tester);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedApp(), "b.1");
+
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedApp(), "a.9");
+    _expectFocusedCardOnScreen(tester);
+
+    // Settings button, then the last row
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedApp(), isNull);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedApp(), "c.0");
+    _expectFocusedCardOnScreen(tester);
+    // A row shorter than the screen is aligned to the left
+    expect(tester.getTopLeft(find.byType(AppCard).at(20)).dx, lessThan(100));
+  });
+
+  testWidgets("Holding OK opens the panel on 'Open' without activating it", (tester) async {
+    final apps = _apps("a", 2);
+    final home = _Home([CategoryWithApps(fakeCategory(name: "Favorites", type: CategoryType.row), apps)]);
+    await home.pump(tester);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    // The long press is measured with the wall clock
+    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: 600)));
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(find.byType(ApplicationInfoPanel), findsOneWidget);
+
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    verifyNever(home.appsService.launchApp(any));
+    expect(find.byType(ApplicationInfoPanel), findsOneWidget);
+
+    // A new press activates the preselected "Open"
+    await _press(tester, LogicalKeyboardKey.select);
+    verify(home.appsService.launchApp(apps[0]));
+  });
+
+  testWidgets("The neighbouring card gets the focus when the focused one disappears", (tester) async {
+    final category = fakeCategory(name: "Favorites", type: CategoryType.row);
+    final other = fakeCategory(name: "Music", type: CategoryType.row);
+    final apps = _apps("a", 3);
+    final home = _Home([CategoryWithApps(category, apps), CategoryWithApps(other, _apps("b", 2))]);
+    await home.pump(tester);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+
+    await home.update(tester, [CategoryWithApps(category, [apps[0], apps[2]]), CategoryWithApps(other, _apps("b", 2))]);
+    expect(_focusedApp(), "a.2");
+
+    await home.update(tester, [CategoryWithApps(other, _apps("b", 2))]);
+    expect(_focusedApp(), "b.0");
   });
 
   testWidgets("Pressing select on app opens ApplicationInfoPanel", (tester) async {
@@ -255,7 +341,6 @@ void main() {
     await tester.longPress(find.byKey(Key("${applicationsCategory.id}-me.efesser.flauncher")));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -299,7 +384,6 @@ void main() {
     await tester.longPress(find.byKey(Key("${applicationsCategory.id}-me.efesser.flauncher")));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -309,6 +393,55 @@ void main() {
     await tester.pumpAndSettle();
     verify(appsService.saveOrderInCategory(applicationsCategory));
   });
+}
+
+List<App> _apps(String prefix, int count) => List.generate(
+      count,
+      (index) => fakeApp(packageName: "$prefix.$index", banner: kTransparentImage, icon: kTransparentImage),
+    );
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+/// Package name of the focused app card, null when the focus isn't on one.
+String? _focusedApp() =>
+    FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<AppCard>()?.application.packageName;
+
+void _expectFocusedCardOnScreen(WidgetTester tester) {
+  final box = FocusManager.instance.primaryFocus!.context!.findRenderObject() as RenderBox;
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  final screen = Offset.zero & tester.view.physicalSize;
+  expect(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight), isTrue, reason: "$rect is off screen");
+}
+
+/// Home page whose categories can change, notifying listeners like the real service.
+class _Home {
+  final wallpaperService = MockWallpaperService();
+  final appsService = MockAppsService();
+  final settingsService = MockSettingsService();
+  final _listeners = <VoidCallback>[];
+
+  _Home(List<CategoryWithApps> categories) {
+    when(appsService.initialized).thenReturn(true);
+    when(appsService.categoriesWithApps).thenReturn(categories);
+    when(appsService.addListener(any)).thenAnswer((invocation) => _listeners.add(invocation.positionalArguments[0]));
+    when(wallpaperService.wallpaperBytes).thenReturn(null);
+    when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
+    when(settingsService.use24HourTimeFormat).thenReturn(false);
+  }
+
+  Future<void> pump(WidgetTester tester) =>
+      _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
+
+  Future<void> update(WidgetTester tester, List<CategoryWithApps> categories) async {
+    when(appsService.categoriesWithApps).thenReturn(categories);
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _pumpWidgetWithProviders(
