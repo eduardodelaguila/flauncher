@@ -16,32 +16,34 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/design_tokens.dart';
 import 'package:flauncher/theme.dart';
 import 'package:flutter/material.dart';
 
-/// Ring and glow drawn around the focused card.
+/// Ring and glow drawn around the focused element.
 class FocusDecoration extends StatelessWidget {
   static const double ringWidth = 3;
 
   final bool focused;
+  final double radius;
   final Widget child;
 
-  FocusDecoration({Key? key, required this.focused, required this.child}) : super(key: key);
+  FocusDecoration({Key? key, required this.focused, this.radius = Radii.md, required this.child}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final color = catppuccinFlavor.lavender;
-    final borderRadius = BorderRadius.circular(8);
+    final color = catppuccinFlavor.mauve;
+    final borderRadius = BorderRadius.circular(radius);
     return AnimatedContainer(
-      duration: Duration(milliseconds: 150),
-      curve: Curves.easeInOut,
+      duration: Motion.focus,
+      curve: Motion.curve,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: color.withAlpha(focused ? 0xB3 : 0),
+            color: color.withAlpha(focused ? 0x99 : 0),
             blurRadius: focused ? 12 : 0,
-            spreadRadius: focused ? 2 : 0,
+            spreadRadius: focused ? 1 : 0,
           ),
         ],
       ),

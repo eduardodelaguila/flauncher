@@ -32,42 +32,35 @@ class EmptyCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 110,
-        child: EnsureVisible(
-          alignment: 0.1,
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: HomeFocusTarget(
-                  item: (categoryId: category.id, packageName: null),
-                  builder: (context, focusNode) => Focus(
-                    canRequestFocus: false,
-                    child: Builder(
-                      builder: (context) => FocusDecoration(
-                        focused: Focus.of(context).hasFocus,
-                        child: Card(
-                          margin: EdgeInsets.zero,
-                          clipBehavior: Clip.antiAlias,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          child: InkWell(
-                            focusNode: focusNode,
-                            onTap: () => showDialog(
-                              context: context,
-                              builder: (_) => SettingsPanel(initialRoute: CategoriesPanelPage.routeName),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.all(8),
-                              child: Center(
-                                child: Text(
-                                  "This category is empty.",
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ),
+    height: 110,
+    child: EnsureVisible(
+      alignment: 0.1,
+      child: Padding(
+        padding: EdgeInsets.all(8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: HomeFocusTarget(
+              item: CardItem(category.id, null),
+              builder: (context, focusNode) => Focus(
+                canRequestFocus: false,
+                child: Builder(
+                  builder: (context) => FocusDecoration(
+                    focused: Focus.of(context).hasFocus,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      child: InkWell(
+                        focusNode: focusNode,
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => SettingsPanel(initialRoute: CategoriesPanelPage.routeName),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Center(child: Text("This category is empty.", textAlign: TextAlign.center)),
                         ),
                       ),
                     ),
@@ -77,5 +70,7 @@ class EmptyCategoryCard extends StatelessWidget {
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -39,13 +39,8 @@ class AppCard extends StatefulWidget {
   final void Function(AxisDirection) onMove;
   final VoidCallback onMoveEnd;
 
-  AppCard({
-    Key? key,
-    required this.category,
-    required this.application,
-    required this.onMove,
-    required this.onMoveEnd,
-  }) : super(key: key);
+  AppCard({Key? key, required this.category, required this.application, required this.onMove, required this.onMoveEnd})
+    : super(key: key);
 
   @override
   _AppCardState createState() => _AppCardState();
@@ -64,111 +59,111 @@ class _AppCardState extends State<AppCard> {
 
   @override
   Widget build(BuildContext context) => HomeFocusTarget(
-        item: (categoryId: widget.category.id, packageName: widget.application.packageName),
-        builder: (_, focusNode) => FocusKeyboardListener(
-          onPressed: (key) => _onPressed(context, key),
-          onLongPress: (key) => _onLongPress(context, focusNode, key),
-          builder: (context) => AspectRatio(
-            aspectRatio: 16 / 9,
-            child: AnimatedContainer(
-              duration: Duration(milliseconds: 150),
-              curve: Curves.easeInOut,
-              transformAlignment: Alignment.center,
-              transform: _scaleTransform(context),
-              child: FocusDecoration(
-                focused: Focus.of(context).hasFocus,
-                child: Material(
-                  borderRadius: BorderRadius.circular(8),
-                  clipBehavior: Clip.antiAlias,
-                  elevation: 4,
-                  child: Stack(
-                    children: [
-                      InkWell(
-                        focusNode: focusNode,
-                        focusColor: Colors.transparent,
-                        onTap: () => _onPressed(context, null),
-                        onLongPress: () => _onLongPress(context, focusNode, null),
-                        child: widget.application.banner != null
-                            ? Ink.image(image: _cachedMemoryImage(widget.application.banner!), fit: BoxFit.cover)
-                            : Padding(
-                                padding: EdgeInsets.all(8),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Ink.image(image: _cachedMemoryImage(widget.application.icon!)),
-                                    ),
-                                    Flexible(
-                                      flex: 3,
-                                      child: Padding(
-                                        padding: EdgeInsets.only(left: 8),
-                                        child: Text(
-                                          widget.application.name,
-                                          style: Theme.of(context).textTheme.bodySmall,
-                                          overflow: TextOverflow.ellipsis,
-                                          maxLines: 3,
-                                        ),
-                                      ),
-                                    )
-                                  ],
+    item: CardItem(widget.category.id, widget.application.packageName),
+    builder: (_, focusNode) => FocusKeyboardListener(
+      onPressed: (key) => _onPressed(context, key),
+      onLongPress: (key) => _onLongPress(context, focusNode, key),
+      builder: (context) => AspectRatio(
+        aspectRatio: 16 / 9,
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+          transformAlignment: Alignment.center,
+          transform: _scaleTransform(context),
+          child: FocusDecoration(
+            focused: Focus.of(context).hasFocus,
+            child: Material(
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              elevation: 4,
+              child: Stack(
+                children: [
+                  InkWell(
+                    focusNode: focusNode,
+                    focusColor: Colors.transparent,
+                    onTap: () => _onPressed(context, null),
+                    onLongPress: () => _onLongPress(context, focusNode, null),
+                    child: widget.application.banner != null
+                        ? Ink.image(image: _cachedMemoryImage(widget.application.banner!), fit: BoxFit.cover)
+                        : Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: Ink.image(image: _cachedMemoryImage(widget.application.icon!)),
                                 ),
-                              ),
-                      ),
-                      if (_moving) ..._arrows(),
-                      IgnorePointer(
-                        child: AnimatedOpacity(
-                          duration: Duration(milliseconds: 150),
-                          curve: Curves.easeInOut,
-                          opacity: Focus.of(context).hasFocus ? 0 : 0.10,
-                          child: Container(color: Colors.black),
-                        ),
-                      ),
-                    ],
+                                Flexible(
+                                  flex: 3,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(left: 8),
+                                    child: Text(
+                                      widget.application.name,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   ),
-                ),
+                  if (_moving) ..._arrows(),
+                  IgnorePointer(
+                    child: AnimatedOpacity(
+                      duration: Duration(milliseconds: 150),
+                      curve: Curves.easeInOut,
+                      opacity: Focus.of(context).hasFocus ? 0 : 0.10,
+                      child: Container(color: Colors.black),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Matrix4 _scaleTransform(BuildContext context) {
     final scale = _moving
         ? 1.0
         : Focus.of(context).hasFocus
-            ? 1.1
-            : 1.0;
+        ? 1.1
+        : 1.0;
     return Matrix4.diagonal3Values(scale, scale, 1.0);
   }
 
   List<Widget> _arrows() => [
-        _arrow(Alignment.centerLeft, Icons.keyboard_arrow_left),
-        _arrow(Alignment.topCenter, Icons.keyboard_arrow_up),
-        _arrow(Alignment.bottomCenter, Icons.keyboard_arrow_down),
-        _arrow(Alignment.centerRight, Icons.keyboard_arrow_right),
-      ];
+    _arrow(Alignment.centerLeft, Icons.keyboard_arrow_left),
+    _arrow(Alignment.topCenter, Icons.keyboard_arrow_up),
+    _arrow(Alignment.bottomCenter, Icons.keyboard_arrow_down),
+    _arrow(Alignment.centerRight, Icons.keyboard_arrow_right),
+  ];
 
   Widget _arrow(Alignment alignment, IconData icon) => Align(
-        alignment: alignment,
-        child: Padding(
-          padding: EdgeInsets.all(4),
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Theme.of(context).primaryColor.withOpacity(0.8),
-            ),
-            child: Icon(
-              icon,
-              size: 16,
-            ),
-          ),
-        ),
-      );
+    alignment: alignment,
+    child: Padding(
+      padding: EdgeInsets.all(4),
+      child: Container(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).primaryColor.withOpacity(0.8)),
+        child: Icon(icon, size: 16),
+      ),
+    ),
+  );
 
   KeyEventResult _onPressed(BuildContext context, LogicalKeyboardKey? key) {
     if (_moving) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => Scrollable.ensureVisible(context,
-          alignment: 0.1, duration: Duration(milliseconds: 100), curve: Curves.easeInOut));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => Scrollable.ensureVisible(
+          context,
+          alignment: 0.1,
+          duration: Duration(milliseconds: 100),
+          curve: Curves.easeInOut,
+        ),
+      );
       if (key == LogicalKeyboardKey.arrowLeft) {
         widget.onMove(AxisDirection.left);
       } else if (key == LogicalKeyboardKey.arrowUp) {
@@ -202,10 +197,7 @@ class _AppCardState extends State<AppCard> {
   Future<void> _showPanel(BuildContext context) async {
     final result = await showDialog<ApplicationInfoPanelResult>(
       context: context,
-      builder: (context) => ApplicationInfoPanel(
-        category: widget.category,
-        application: widget.application,
-      ),
+      builder: (context) => ApplicationInfoPanel(category: widget.category, application: widget.application),
     );
     if (result == ApplicationInfoPanelResult.reorderApp) {
       setState(() => _moving = true);

@@ -21,24 +21,79 @@ import 'dart:math';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/home_navigation.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-/// Identifies a focusable element of the home screen. [packageName] is null for the placeholder of an empty category.
-typedef HomeItem = ({int? categoryId, String? packageName});
+/// Identifies a focusable element of the home screen.
+@immutable
+sealed class HomeItem {
+  const HomeItem();
+}
 
-const HomeItem settingsItem = (categoryId: null, packageName: null);
+/// A card of a category. [packageName] is null for the placeholder of an empty category.
+class CardItem extends HomeItem {
+  final int categoryId;
+  final String? packageName;
 
-/// Owns D-pad navigation on the home screen and guarantees that one of its elements always has the focus.
+  const CardItem(this.categoryId, this.packageName);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CardItem && other.categoryId == categoryId && other.packageName == packageName;
+
+  @override
+  int get hashCode => Object.hash(categoryId, packageName);
+}
+
+/// A tab of the top bar. [categoryId] is null for the tab showing every category.
+class TabItem extends HomeItem {
+  final int? categoryId;
+
+  const TabItem(this.categoryId);
+
+  @override
+  bool operator ==(Object other) => other is TabItem && other.categoryId == categoryId;
+
+  @override
+  int get hashCode => Object.hash(TabItem, categoryId);
+}
+
+/// The settings button of the top bar.
+class SettingsItem extends HomeItem {
+  const SettingsItem();
+
+  @override
+  bool operator ==(Object other) => other is SettingsItem;
+
+  @override
+  int get hashCode => (SettingsItem).hashCode;
+}
+
+/// The categories shown when the tab of [selectedCategoryId] is selected: all of them when it is null or gone.
+List<CategoryWithApps> visibleCategories(List<CategoryWithApps> categories, int? selectedCategoryId) {
+  final selected = categories.where((category) => category.category.id == selectedCategoryId).toList();
+  return selected.isEmpty ? categories : selected;
+}
+
+/// Owns D-pad navigation on the home screen, including which tab is selected, and guarantees that one of its elements
+/// always has the focus.
 class HomeFocus extends StatefulWidget {
   final Widget child;
 
   HomeFocus({Key? key, required this.child}) : super(key: key);
 
+  static _HomeFocusState? _of(BuildContext context) => context.getInheritedWidgetOfExactType<_HomeFocusScope>()?.state;
+
   /// Controller of the vertical scroll view holding the categories.
-  static ScrollController? scrollControllerOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_HomeFocusScope>()?.state._scrollController;
+  static ScrollController? scrollControllerOf(BuildContext context) => _of(context)?._scrollController;
+
+  /// Category of the selected tab, null for the tab showing every category.
+  static ValueListenable<int?> selectedCategoryOf(BuildContext context) => _of(context)!._selected;
+
+  /// Moves the focus from the top bar into the categories.
+  static void enterContent(BuildContext context) => _of(context)?._move(AxisDirection.down);
 
   @override
   State<HomeFocus> createState() => _HomeFocusState();
@@ -47,6 +102,7 @@ class HomeFocus extends StatefulWidget {
 class _HomeFocusState extends State<HomeFocus> {
   final _nodes = <HomeItem, FocusNode>{};
   final _scrollController = ScrollController();
+  final _selected = ValueNotifier<int?>(null);
 
   /// Last focused card of each category.
   final _rememberedPackages = <int, String?>{};
@@ -80,17 +136,15 @@ class _HomeFocusState extends State<HomeFocus> {
     FocusManager.instance.removeListener(_scheduleCheck);
     _appsService?.removeListener(_scheduleCheck);
     _scrollController.dispose();
+    _selected.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => _HomeFocusScope(
-        state: this,
-        child: Actions(
-          actions: {DirectionalFocusIntent: _HomeDirectionalFocusAction(this)},
-          child: widget.child,
-        ),
-      );
+    state: this,
+    child: Actions(actions: {DirectionalFocusIntent: _HomeDirectionalFocusAction(this)}, child: widget.child),
+  );
 
   void _register(HomeItem item, FocusNode node) {
     _nodes[item] = node;
@@ -124,8 +178,15 @@ class _HomeFocusState extends State<HomeFocus> {
     if (!mounted || _route?.isCurrent == false || !_appsService!.initialized) {
       return;
     }
+    if (_selected.value != null && _categoryIndex(_selected.value) == -1) {
+      // The selected category is gone: show everything again before looking for the focus
+      _selected.value = null;
+      _scheduleCheck();
+      return;
+    }
     final focused = _focusedItem();
-    if (focused != null) {
+    // When the last element is gone, Flutter may hand the focus to one focused earlier: our own rules apply instead
+    if (focused != null && (_lastItem == null || _positionOf(_lastItem!) != null)) {
       _record(focused);
     } else {
       _restore();
@@ -148,23 +209,39 @@ class _HomeFocusState extends State<HomeFocus> {
       return;
     }
     final itemChanged = item != _lastItem;
+    // Also true right after the focus has been restored
     final positionChanged = position != _lastPosition;
     _lastItem = item;
     _lastPosition = position;
-    if (item.categoryId != null) {
-      _rememberedPackages[item.categoryId!] = item.packageName;
-    }
 
-    if (itemChanged && _isOnFirstLine(position) && _scrollController.hasClients) {
-      // Scroll fully to the top, so that the title of the first category shows
-      _scrollController.animateTo(0, duration: Duration(milliseconds: 100), curve: Curves.easeInOut);
-    } else if (!itemChanged && positionChanged) {
-      // The focused card has been moved by a change of the layout
-      final nodeContext = _nodes[item]?.context;
-      if (nodeContext != null) {
-        Scrollable.ensureVisible(nodeContext,
-            alignment: 0.1, duration: Duration(milliseconds: 100), curve: Curves.easeInOut);
-      }
+    switch (item) {
+      case TabItem(:final categoryId):
+        // The selection follows the focus
+        if (categoryId != _selected.value) {
+          _selected.value = categoryId;
+          if (_scrollController.hasClients) {
+            _scrollController.jumpTo(0);
+          }
+        }
+      case CardItem(:final categoryId, :final packageName):
+        _rememberedPackages[categoryId] = packageName;
+        if ((itemChanged || positionChanged) && _isOnFirstLine(position) && _scrollController.hasClients) {
+          // Scroll fully to the top, so that the title of the first category shows
+          _scrollController.animateTo(0, duration: Duration(milliseconds: 100), curve: Curves.easeInOut);
+        } else if (!itemChanged && positionChanged) {
+          // The focused card has been moved by a change of the layout
+          final nodeContext = _nodes[item]?.context;
+          if (nodeContext != null) {
+            Scrollable.ensureVisible(
+              nodeContext,
+              alignment: 0.1,
+              duration: Duration(milliseconds: 100),
+              curve: Curves.easeInOut,
+            );
+          }
+        }
+      case SettingsItem():
+        break;
     }
   }
 
@@ -172,21 +249,37 @@ class _HomeFocusState extends State<HomeFocus> {
     if (position.section != 0) {
       return false;
     }
-    final category = _categories.first.category;
+    final category = _visible.first.category;
     return category.type == CategoryType.row || position.index < category.columnsCount;
   }
 
-  void _restore() => _nodes[_itemAt(_restorePosition())]?.requestFocus();
+  void _restore() {
+    final item = _itemAt(_restorePosition());
+    final node = _nodes[item];
+    if (node != null) {
+      node.requestFocus();
+      _lastItem = item;
+      _lastPosition = null;
+    }
+  }
 
   /// Where the focus should be when it has been lost.
   HomePosition _restorePosition() {
-    final categories = _categories;
+    final categories = _visible;
     final lastItem = _lastItem;
     final lastPosition = _lastPosition;
-    if (categories.isEmpty || lastItem == settingsItem) {
-      return const HomePosition.settings();
+    const allTab = HomePosition.topBar(0);
+
+    if (lastItem is SettingsItem) {
+      return HomePosition.topBar(_categories.length + 1);
     }
-    if (lastItem == null || lastPosition == null) {
+    if (lastItem is TabItem) {
+      return _positionOf(lastItem) ?? allTab;
+    }
+    if (categories.isEmpty) {
+      return allTab;
+    }
+    if (lastItem is! CardItem || lastPosition == null) {
       final firstWithApps = categories.indexWhere((category) => category.applications.isNotEmpty);
       return HomePosition(max(firstWithApps, 0), 0);
     }
@@ -213,21 +306,30 @@ class _HomeFocusState extends State<HomeFocus> {
     if (position == null) {
       return;
     }
-    final target = nextPosition(_sections, position, direction, _rememberedIndex);
+    final target = nextPosition(_topBar, _sections, position, direction, _rememberedIndex);
     _nodes[_itemAt(target)]?.requestFocus();
   }
 
   List<CategoryWithApps> get _categories => _appsService!.categoriesWithApps;
 
-  List<HomeSection> get _sections => _categories
-      .map((category) => HomeSection(
-            max(1, category.applications.length),
-            columns: category.category.type == CategoryType.grid ? category.category.columnsCount : null,
-          ))
+  List<CategoryWithApps> get _visible => visibleCategories(_categories, _selected.value);
+
+  int _categoryIndex(int? categoryId) => _categories.indexWhere((category) => category.category.id == categoryId);
+
+  HomeTopBar get _topBar =>
+      HomeTopBar(tabCount: _categories.length + 1, selectedTab: _categoryIndex(_selected.value) + 1);
+
+  List<HomeSection> get _sections => _visible
+      .map(
+        (category) => HomeSection(
+          max(1, category.applications.length),
+          columns: category.category.type == CategoryType.grid ? category.category.columnsCount : null,
+        ),
+      )
       .toList();
 
   int _rememberedIndex(int section) {
-    final category = _categories[section];
+    final category = _visible[section];
     final packageName = _rememberedPackages[category.category.id];
     return max(0, category.applications.indexWhere((app) => app.packageName == packageName));
   }
@@ -235,29 +337,43 @@ class _HomeFocusState extends State<HomeFocus> {
   HomeItem _itemAt(HomePosition position) {
     final section = position.section;
     if (section == null) {
-      return settingsItem;
+      if (position.index == 0) {
+        return const TabItem(null);
+      }
+      final categories = _categories;
+      return position.index <= categories.length
+          ? TabItem(categories[position.index - 1].category.id)
+          : const SettingsItem();
     }
-    final category = _categories[section];
-    return (
-      categoryId: category.category.id,
-      packageName: category.applications.isEmpty ? null : category.applications[position.index].packageName,
+    final category = _visible[section];
+    return CardItem(
+      category.category.id,
+      category.applications.isEmpty ? null : category.applications[position.index].packageName,
     );
   }
 
   HomePosition? _positionOf(HomeItem item) {
-    if (item == settingsItem) {
-      return const HomePosition.settings();
+    switch (item) {
+      case SettingsItem():
+        return HomePosition.topBar(_categories.length + 1);
+      case TabItem(categoryId: null):
+        return const HomePosition.topBar(0);
+      case TabItem(:final categoryId):
+        final index = _categoryIndex(categoryId);
+        return index == -1 ? null : HomePosition.topBar(index + 1);
+      case CardItem(:final categoryId, :final packageName):
+        final categories = _visible;
+        final section = categories.indexWhere((category) => category.category.id == categoryId);
+        if (section == -1) {
+          return null;
+        }
+        final applications = categories[section].applications;
+        if (packageName == null) {
+          return applications.isEmpty ? HomePosition(section, 0) : null;
+        }
+        final index = applications.indexWhere((app) => app.packageName == packageName);
+        return index == -1 ? null : HomePosition(section, index);
     }
-    final section = _categories.indexWhere((category) => category.category.id == item.categoryId);
-    if (section == -1) {
-      return null;
-    }
-    final applications = _categories[section].applications;
-    if (item.packageName == null) {
-      return applications.isEmpty ? HomePosition(section, 0) : null;
-    }
-    final index = applications.indexWhere((app) => app.packageName == item.packageName);
-    return index == -1 ? null : HomePosition(section, index);
   }
 }
 
@@ -305,7 +421,7 @@ class _HomeFocusTargetState extends State<HomeFocusTarget> {
   @override
   void initState() {
     super.initState();
-    _homeFocus = context.getInheritedWidgetOfExactType<_HomeFocusScope>()?.state;
+    _homeFocus = HomeFocus._of(context);
     _homeFocus?._register(widget.item, _focusNode);
   }
 

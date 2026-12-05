@@ -20,7 +20,7 @@ import 'dart:math';
 
 import 'package:flutter/painting.dart';
 
-/// A category of the home screen, as seen by D-pad navigation.
+/// A category shown on the home screen, as seen by D-pad navigation.
 class HomeSection {
   /// Number of focusable cards, at least 1: an empty category has a placeholder card.
   final int itemCount;
@@ -31,19 +31,27 @@ class HomeSection {
   const HomeSection(this.itemCount, {this.columns});
 }
 
-/// A focusable place of the home screen: either the settings button or a card of a section.
+/// The top bar, as seen by D-pad navigation: the tabs, followed by the settings button.
+class HomeTopBar {
+  final int tabCount;
+
+  /// The tab whose categories are shown.
+  final int selectedTab;
+
+  const HomeTopBar({required this.tabCount, this.selectedTab = 0});
+}
+
+/// A focusable place of the home screen: either an item of the top bar or a card of a section.
 class HomePosition {
-  /// Null for the settings button.
+  /// Null for the top bar.
   final int? section;
   final int index;
 
   const HomePosition(int this.section, this.index);
 
-  const HomePosition.settings()
-      : section = null,
-        index = 0;
+  const HomePosition.topBar(this.index) : section = null;
 
-  bool get isSettings => section == null;
+  bool get isTopBar => section == null;
 
   @override
   bool operator ==(Object other) => other is HomePosition && other.section == section && other.index == index;
@@ -52,37 +60,37 @@ class HomePosition {
   int get hashCode => Object.hash(section, index);
 
   @override
-  String toString() => isSettings ? "HomePosition.settings()" : "HomePosition($section, $index)";
+  String toString() => isTopBar ? "HomePosition.topBar($index)" : "HomePosition($section, $index)";
 }
 
 /// Where the focus goes when pressing [direction] on [current].
 ///
-/// Cards wrap around horizontally within their row (or grid line). Vertically the screen is a loop: up from the first
-/// section reaches the settings button, then the last section; down from the last section reaches the first one.
-/// [rememberedIndex] gives the card to focus when entering a section.
+/// The top bar wraps around horizontally, and so do cards within their row (or grid line). Vertically the screen is a
+/// loop: up from the first section reaches the selected tab, then the last section; down from the last section reaches
+/// the first one. [rememberedIndex] gives the card to focus when entering a section.
 HomePosition nextPosition(
+  HomeTopBar topBar,
   List<HomeSection> sections,
   HomePosition current,
   AxisDirection direction,
   int Function(int section) rememberedIndex,
 ) {
-  if (sections.isEmpty) {
-    return const HomePosition.settings();
-  }
-
   HomePosition enter(int section) =>
       HomePosition(section, rememberedIndex(section).clamp(0, sections[section].itemCount - 1));
 
   final section = current.section;
   if (section == null) {
+    // The settings button comes after the tabs
+    final length = topBar.tabCount + 1;
     switch (direction) {
-      case AxisDirection.up:
-        return enter(sections.length - 1);
-      case AxisDirection.down:
-        return enter(0);
       case AxisDirection.left:
+        return HomePosition.topBar((current.index - 1) % length);
       case AxisDirection.right:
-        return current;
+        return HomePosition.topBar((current.index + 1) % length);
+      case AxisDirection.up:
+        return sections.isEmpty ? current : enter(sections.length - 1);
+      case AxisDirection.down:
+        return sections.isEmpty ? current : enter(0);
     }
   }
 
@@ -102,10 +110,14 @@ HomePosition nextPosition(
       if (lineStart > 0) {
         return HomePosition(section, index - lineLength);
       }
-      return section == 0 ? const HomePosition.settings() : enter(section - 1);
+      return section == 0 ? HomePosition.topBar(topBar.selectedTab) : enter(section - 1);
     case AxisDirection.down:
       if (lineStart + lineLength < count) {
         return HomePosition(section, min(index + lineLength, count - 1));
+      }
+      // A section alone loops on itself, back to the same column of its first line
+      if (sections.length == 1) {
+        return HomePosition(section, index - lineStart);
       }
       return enter(section == sections.length - 1 ? 0 : section + 1);
   }

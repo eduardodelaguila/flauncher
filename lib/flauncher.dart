@@ -17,109 +17,96 @@
  */
 
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flauncher/database.dart';
+import 'package:flauncher/design_tokens.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
-import 'package:flauncher/theme.dart';
 import 'package:flauncher/widgets/apps_grid.dart';
 import 'package:flauncher/widgets/category_row.dart';
+import 'package:flauncher/widgets/home/clock_card.dart';
+import 'package:flauncher/widgets/home/panel.dart';
+import 'package:flauncher/widgets/home/side_column.dart';
+import 'package:flauncher/widgets/home/top_bar.dart';
 import 'package:flauncher/widgets/home_focus.dart';
-import 'package:flauncher/widgets/settings/settings_panel.dart';
-import 'package:flauncher/widgets/time_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 class FLauncher extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
-        children: [
-          Consumer<WallpaperService>(
-            builder: (_, wallpaper, __) => _wallpaper(context, wallpaper.wallpaperBytes, wallpaper.gradient.gradient),
-          ),
-          HomeFocus(
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              appBar: _appBar(context),
-              body: Padding(
-                padding: EdgeInsets.only(top: 16),
-                child: Consumer<AppsService>(
-                  builder: (context, appsService, _) => appsService.initialized
-                      ? SingleChildScrollView(
-                          controller: HomeFocus.scrollControllerOf(context),
-                          // Inside the scroll view, so that the glow of the focused card isn't clipped
-                          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: _categories(appsService.categoriesWithApps),
-                        )
-                      : _emptyState(context),
+    children: [
+      Consumer<WallpaperService>(
+        builder: (_, wallpaper, __) => _wallpaper(context, wallpaper.wallpaperBytes, wallpaper.gradient.gradient),
+      ),
+      HomeFocus(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Padding(
+            padding: EdgeInsets.all(Spacing.page),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SideColumn(children: [ClockCard()]),
+                SizedBox(width: Spacing.lg),
+                Expanded(
+                  child: Consumer<AppsService>(
+                    builder: (context, appsService, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TopBar(categories: appsService.categoriesWithApps),
+                        SizedBox(height: Spacing.md),
+                        Expanded(
+                          child: Panel(
+                            color: Surfaces.base,
+                            child: appsService.initialized
+                                ? _content(context, appsService.categoriesWithApps)
+                                : _emptyState(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
+
+  Widget _content(BuildContext context, List<CategoryWithApps> categories) => ValueListenableBuilder<int?>(
+    valueListenable: HomeFocus.selectedCategoryOf(context),
+    builder: (context, selectedCategoryId, _) => SingleChildScrollView(
+      controller: HomeFocus.scrollControllerOf(context),
+      padding: EdgeInsets.symmetric(horizontal: Spacing.xs, vertical: Spacing.sm),
+      child: _categories(visibleCategories(categories, selectedCategoryId)),
+    ),
+  );
 
   Widget _categories(List<CategoryWithApps> categoriesWithApps) => Column(
-        children: categoriesWithApps.map((categoryWithApps) {
-          switch (categoryWithApps.category.type) {
-            case CategoryType.row:
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: CategoryRow(
-                    key: Key(categoryWithApps.category.id.toString()),
-                    category: categoryWithApps.category,
-                    applications: categoryWithApps.applications),
-              );
-            case CategoryType.grid:
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: AppsGrid(
-                    key: Key(categoryWithApps.category.id.toString()),
-                    category: categoryWithApps.category,
-                    applications: categoryWithApps.applications),
-              );
-          }
-        }).toList(),
-      );
-
-  AppBar _appBar(BuildContext context) => AppBar(
-        actions: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 2.0,
-                top: 18.0,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 2, sigmaY: 2, tileMode: TileMode.decal),
-                  child: Icon(Icons.settings_outlined, color: Colors.black54),
-                ),
-              ),
-              HomeFocusTarget(
-                item: settingsItem,
-                builder: (context, focusNode) => IconButton(
-                  focusNode: focusNode,
-                  focusColor: catppuccinFlavor.lavender.withAlpha(0x99),
-                  padding: EdgeInsets.all(2),
-                  constraints: BoxConstraints(),
-                  splashRadius: 20,
-                  icon: Icon(Icons.settings_outlined),
-                  onPressed: () => showDialog(context: context, builder: (_) => SettingsPanel()),
-                ),
-              ),
-            ],
+    children: categoriesWithApps.map((categoryWithApps) {
+      final key = Key(categoryWithApps.category.id.toString());
+      return Padding(
+        // The key lets a category keep its state when others are filtered out
+        key: ValueKey("section-${categoryWithApps.category.id}"),
+        padding: EdgeInsets.symmetric(vertical: Spacing.sm),
+        child: switch (categoryWithApps.category.type) {
+          CategoryType.row => CategoryRow(
+            key: key,
+            category: categoryWithApps.category,
+            applications: categoryWithApps.applications,
           ),
-          Padding(
-            padding: EdgeInsets.only(left: 16, right: 32),
-            child: Align(
-              alignment: Alignment.center,
-              child: TimeWidget(),
-            ),
+          CategoryType.grid => AppsGrid(
+            key: key,
+            category: categoryWithApps.category,
+            applications: categoryWithApps.applications,
           ),
-        ],
+        },
       );
+    }).toList(),
+  );
 
   Widget _wallpaper(BuildContext context, Uint8List? wallpaperImage, Gradient gradient) => wallpaperImage != null
       ? Image.memory(
@@ -129,16 +116,19 @@ class FLauncher extends StatelessWidget {
           height: View.of(context).physicalSize.height,
           width: View.of(context).physicalSize.width,
         )
-      : Container(key: Key("background"), decoration: BoxDecoration(gradient: gradient));
+      : Container(
+          key: Key("background"),
+          decoration: BoxDecoration(gradient: gradient),
+        );
 
   Widget _emptyState(BuildContext context) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text("Loading...", style: Theme.of(context).textTheme.titleLarge),
-          ],
-        ),
-      );
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        CircularProgressIndicator(),
+        SizedBox(height: 16),
+        Text("Loading...", style: Theme.of(context).textTheme.titleLarge),
+      ],
+    ),
+  );
 }

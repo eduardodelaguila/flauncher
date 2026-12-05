@@ -20,11 +20,13 @@ import 'package:flauncher/home_navigation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _settings = HomePosition.settings();
+// Four tabs (indices 0 to 3), then the settings button (index 4)
+const _bar = HomeTopBar(tabCount: 4, selectedTab: 2);
+const _selectedTab = HomePosition.topBar(2);
 
 void main() {
   HomePosition move(List<HomeSection> sections, HomePosition from, AxisDirection direction, [List<int>? remembered]) =>
-      nextPosition(sections, from, direction, (section) => remembered?[section] ?? 0);
+      nextPosition(_bar, sections, from, direction, (section) => remembered?[section] ?? 0);
 
   group("rows", () {
     final sections = [HomeSection(3), HomeSection(5), HomeSection(1)];
@@ -54,25 +56,36 @@ void main() {
   group("vertical loop", () {
     final sections = [HomeSection(3), HomeSection(2)];
 
-    test("up from the first row reaches the settings, then the last row", () {
-      expect(move(sections, HomePosition(0, 1), AxisDirection.up), _settings);
-      expect(move(sections, _settings, AxisDirection.up), HomePosition(1, 0));
+    test("up from the first row reaches the selected tab, then the last row", () {
+      expect(move(sections, HomePosition(0, 1), AxisDirection.up), _selectedTab);
+      expect(move(sections, _selectedTab, AxisDirection.up), HomePosition(1, 0));
     });
 
     test("down from the last row reaches the first row", () {
       expect(move(sections, HomePosition(1, 1), AxisDirection.down), HomePosition(0, 0));
     });
 
-    test("settings only react to up and down", () {
-      expect(move(sections, _settings, AxisDirection.down), HomePosition(0, 0));
-      expect(move(sections, _settings, AxisDirection.left), _settings);
-      expect(move(sections, _settings, AxisDirection.right), _settings);
+    test("down from the top bar reaches the first row", () {
+      expect(move(sections, HomePosition.topBar(4), AxisDirection.down, [2, 0]), HomePosition(0, 2));
     });
 
-    test("without categories the settings keep the focus", () {
-      for (final direction in AxisDirection.values) {
-        expect(move([], _settings, direction), _settings);
-      }
+    test("a row alone stays focused going down", () {
+      expect(move([HomeSection(3)], HomePosition(0, 2), AxisDirection.down), HomePosition(0, 2));
+    });
+
+    test("without categories the top bar keeps the focus", () {
+      expect(move([], _selectedTab, AxisDirection.up), _selectedTab);
+      expect(move([], _selectedTab, AxisDirection.down), _selectedTab);
+    });
+  });
+
+  group("top bar", () {
+    final sections = [HomeSection(3)];
+
+    test("left and right wrap around the tabs and the settings", () {
+      expect(move(sections, HomePosition.topBar(0), AxisDirection.left), HomePosition.topBar(4));
+      expect(move(sections, HomePosition.topBar(4), AxisDirection.right), HomePosition.topBar(0));
+      expect(move(sections, HomePosition.topBar(1), AxisDirection.right), HomePosition.topBar(2));
     });
   });
 
@@ -96,6 +109,10 @@ void main() {
     test("leaving the first or last line leaves the category", () {
       expect(move(sections, HomePosition(1, 2), AxisDirection.up, [1, 0]), HomePosition(0, 1));
       expect(move(sections, HomePosition(1, 6), AxisDirection.down, [1, 0]), HomePosition(0, 1));
+    });
+
+    test("a grid alone loops to the same column of its first line", () {
+      expect(move([HomeSection(8, columns: 3)], HomePosition(0, 7), AxisDirection.down), HomePosition(0, 1));
     });
   });
 }

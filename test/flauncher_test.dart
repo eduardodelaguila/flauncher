@@ -32,6 +32,7 @@ import 'package:flauncher/widgets/settings/settings_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flauncher/widgets/home_focus.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 import 'package:transparent_image/transparent_image.dart';
@@ -42,7 +43,8 @@ import 'mocks.mocks.dart';
 void main() {
   setUpAll(() async {
     final binding = TestWidgetsFlutterBinding.ensureInitialized() as TestWidgetsFlutterBinding;
-    binding.platformDispatcher.views.first.physicalSize = Size(1280, 720);
+    // The size of a 1080p TV, in logical pixels
+    binding.platformDispatcher.views.first.physicalSize = Size(960, 540);
     binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
     // Scale-down the font size because the font 'Ahem' used when running tests is much wider than Roboto
     binding.platformDispatcher.textScaleFactorTestValue = 0.8;
@@ -65,7 +67,7 @@ void main() {
           version: "1.0.0",
           banner: kTransparentImage,
           icon: null,
-        )
+        ),
       ]),
       CategoryWithApps(applicationsCategory, [
         fakeApp(
@@ -74,15 +76,17 @@ void main() {
           version: "2.0.0",
           banner: kTransparentImage,
           icon: null,
-        )
+        ),
       ]),
     ]);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
-    expect(find.text("Applications"), findsOneWidget);
-    expect(find.text("Favorites"), findsOneWidget);
+    // A tab and a section title for each category
+    expect(find.text("All Apps"), findsOneWidget);
+    expect(find.text("Applications"), findsNWidgets(2));
+    expect(find.text("Favorites"), findsNWidgets(2));
     expect(find.byType(AppsGrid), findsOneWidget);
     expect(find.byKey(Key("${applicationsCategory.id}-me.efesser.flauncher.2")), findsOneWidget);
     expect(find.byType(CategoryRow), findsOneWidget);
@@ -99,16 +103,14 @@ void main() {
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
     final applicationsCategory = fakeCategory(name: "Applications", order: 0, type: CategoryType.grid);
     final favoritesCategory = fakeCategory(name: "Favorites", order: 1, type: CategoryType.row);
-    when(appsService.categoriesWithApps).thenReturn([
-      CategoryWithApps(applicationsCategory, []),
-      CategoryWithApps(favoritesCategory, []),
-    ]);
+    when(appsService.categoriesWithApps)
+        .thenReturn([CategoryWithApps(applicationsCategory, []), CategoryWithApps(favoritesCategory, [])]);
     when(settingsService.use24HourTimeFormat).thenReturn(false);
 
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
-    expect(find.text("Applications"), findsOneWidget);
-    expect(find.text("Favorites"), findsOneWidget);
+    expect(find.text("Applications"), findsNWidgets(2));
+    expect(find.text("Favorites"), findsNWidgets(2));
     expect(find.byType(CategoryRow), findsOneWidget);
     expect(find.byType(AppsGrid), findsOneWidget);
     expect(find.text("This category is empty."), findsNWidgets(2));
@@ -158,17 +160,85 @@ void main() {
     when(settingsService.use24HourTimeFormat).thenReturn(false);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
+    // The settings button is reached by wrapping left from the first tab
     await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsPanelPage), findsOneWidget);
   });
 
+  testWidgets("Focusing a tab filters the categories and OK enters them", (tester) async {
+    final favorites = fakeCategory(name: "Favorites", type: CategoryType.row);
+    final music = fakeCategory(name: "Music", type: CategoryType.row);
+    final home = _Home([CategoryWithApps(favorites, _apps("a", 3)), CategoryWithApps(music, _apps("b", 3))]);
+    await home.pump(tester);
+
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedItem(), const TabItem(null));
+    expect(find.byType(CategoryRow), findsNWidgets(2));
+
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedItem(), TabItem(music.id));
+    expect(find.byType(CategoryRow), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.select);
+    expect(_focusedApp(), "b.0");
+    verifyNever(home.appsService.launchApp(any));
+
+    // Down stays in the only section, up goes back to its tab
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedApp(), "b.1");
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedItem(), TabItem(music.id));
+
+    // Moving to the settings keeps the filter
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedItem(), const SettingsItem());
+    expect(find.byType(CategoryRow), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedItem(), const TabItem(null));
+    expect(find.byType(CategoryRow), findsNWidgets(2));
+  });
+
+  testWidgets("All categories show again when the selected one is deleted", (tester) async {
+    final favorites = fakeCategory(name: "Favorites", type: CategoryType.row);
+    final music = fakeCategory(name: "Music", type: CategoryType.row);
+    final home = _Home([CategoryWithApps(favorites, _apps("a", 3)), CategoryWithApps(music, _apps("b", 3))]);
+    await home.pump(tester);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedApp(), "b.0");
+
+    await home.update(tester, [CategoryWithApps(favorites, _apps("a", 3))]);
+
+    expect(_focusedApp(), "a.0");
+  });
+
+  testWidgets("Tabs which don't fit scroll to the focused one", (tester) async {
+    final categories = List.generate(
+      12,
+      (index) => CategoryWithApps(fakeCategory(name: "Category $index", type: CategoryType.row), _apps("c$index", 2)),
+    );
+    final home = _Home(categories);
+    await home.pump(tester);
+
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    for (var i = 0; i < 12; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+    }
+
+    expect(_focusedItem(), TabItem(categories.last.category.id));
+    _expectFocusedCardOnScreen(tester);
+  });
+
   testWidgets("Left and right wrap around a row longer than the screen", (tester) async {
-    final home = _Home([
-      CategoryWithApps(fakeCategory(name: "Favorites", type: CategoryType.row), _apps("a", 12)),
-    ]);
+    final home = _Home([CategoryWithApps(fakeCategory(name: "Favorites", type: CategoryType.row), _apps("a", 12))]);
     await home.pump(tester);
     expect(_focusedApp(), "a.0");
 
@@ -204,14 +274,17 @@ void main() {
     expect(_focusedApp(), "a.9");
     _expectFocusedCardOnScreen(tester);
 
-    // Settings button, then the last row
+    // The selected tab, then the last row
     await _press(tester, LogicalKeyboardKey.arrowUp);
-    expect(_focusedApp(), isNull);
+    expect(_focusedItem(), const TabItem(null));
     await _press(tester, LogicalKeyboardKey.arrowUp);
     expect(_focusedApp(), "c.0");
     _expectFocusedCardOnScreen(tester);
     // A row shorter than the screen is aligned to the left
-    expect(tester.getTopLeft(find.byType(AppCard).at(20)).dx, lessThan(100));
+    expect(
+      tester.getTopLeft(find.byType(AppCard).at(20)).dx - tester.getTopLeft(find.byType(CategoryRow).at(2)).dx,
+      lessThan(24),
+    );
   });
 
   testWidgets("Holding OK opens the panel on 'Open' without activating it", (tester) async {
@@ -245,7 +318,10 @@ void main() {
     await home.pump(tester);
     await _press(tester, LogicalKeyboardKey.arrowRight);
 
-    await home.update(tester, [CategoryWithApps(category, [apps[0], apps[2]]), CategoryWithApps(other, _apps("b", 2))]);
+    await home.update(tester, [
+      CategoryWithApps(category, [apps[0], apps[2]]),
+      CategoryWithApps(other, _apps("b", 2)),
+    ]);
     expect(_focusedApp(), "a.2");
 
     await home.update(tester, [CategoryWithApps(other, _apps("b", 2))]);
@@ -297,7 +373,7 @@ void main() {
           version: "1.0.0",
           banner: kTransparentImage,
           icon: kTransparentImage,
-        )
+        ),
       ]),
     ]);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
@@ -333,7 +409,7 @@ void main() {
           version: "1.0.0",
           banner: kTransparentImage,
           icon: kTransparentImage,
-        )
+        ),
       ]),
     ]);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
@@ -376,7 +452,7 @@ void main() {
           version: "1.0.0",
           banner: kTransparentImage,
           icon: kTransparentImage,
-        )
+        ),
       ]),
     ]);
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
@@ -396,14 +472,17 @@ void main() {
 }
 
 List<App> _apps(String prefix, int count) => List.generate(
-      count,
-      (index) => fakeApp(packageName: "$prefix.$index", banner: kTransparentImage, icon: kTransparentImage),
-    );
+  count,
+  (index) => fakeApp(packageName: "$prefix.$index", banner: kTransparentImage, icon: kTransparentImage),
+);
 
 Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
   await tester.pumpAndSettle();
 }
+
+HomeItem? _focusedItem() =>
+    FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<HomeFocusTarget>()?.item;
 
 /// Package name of the focused app card, null when the focus isn't on one.
 String? _focusedApp() =>
@@ -457,9 +536,7 @@ Future<void> _pumpWidgetWithProviders(
         ChangeNotifierProvider<AppsService>.value(value: appsService),
         ChangeNotifierProvider<SettingsService>.value(value: settingsService),
       ],
-      builder: (_, __) => MaterialApp(
-        home: FLauncher(),
-      ),
+      builder: (_, __) => MaterialApp(home: FLauncher()),
     ),
   );
   await tester.pumpAndSettle();
