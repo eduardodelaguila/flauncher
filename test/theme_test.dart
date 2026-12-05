@@ -25,13 +25,18 @@ void main() {
   test("theme uses the official Catppuccin Mocha colors", () {
     final theme = fLauncherTheme();
 
-    expect(theme.scaffoldBackgroundColor, Color(0xff1e1e2e));
+    expect(theme.useMaterial3, isTrue);
+    expect(theme.scaffoldBackgroundColor, Color(0xff11111b));
     expect(theme.dialogTheme.backgroundColor, Color(0xff1e1e2e));
     expect(theme.cardColor, Color(0xff313244));
-    expect(theme.colorScheme.secondary, Color(0xffcba6f7));
+    expect(theme.colorScheme.primary, Color(0xffcba6f7));
+    expect(theme.colorScheme.secondary, Color(0xff89b4fa));
+    expect(theme.colorScheme.surfaceContainerHighest, Color(0xff45475a));
     expect(theme.colorScheme.error, Color(0xfff38ba8));
     expect(theme.textTheme.bodyMedium!.color, Color(0xffcdd6f4));
     expect(theme.textTheme.bodySmall!.color, Color(0xffa6adc8));
+    expect(theme.textTheme.bodyMedium!.fontFamily, "Ubuntu");
+    expect(theme.textTheme.titleLarge!.fontFamily, "Jost");
     expect(catppuccinFlavor.crust, Color(0xff11111b));
     expect(catppuccinFlavor.lavender, Color(0xffb4befe));
   });
