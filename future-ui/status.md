@@ -1,6 +1,6 @@
 # UI overhaul: status and plan
 
-Paused on 2026-12-05, during the TV check of phase 5.
+All phases are done. Weather was checked on the TV on 2026-12-07.
 
 ## Status
 | Phase | Scope | State |
@@ -10,31 +10,15 @@ Paused on 2026-12-05, during the TV check of phase 5.
 | 2 | Two-column shell, clock, top bar | Done, pushed, checked on TV (one commit with phase 3) |
 | 3 | Category tabs and navigation | Done, pushed, checked on TV |
 | 4 | Section headers, tiles, 4-column grid, database v6 | Done, pushed, checked on TV |
-| 5 | Weather | Done, pushed; **TV check pending** (final phase) |
+| 5 | Weather | Done, pushed, checked on TV (2026-12-07) |
 | 6 | Polish and docs | Done, pushed (Mocha Crust option, CLAUDE.md map) |
 
-TV testing is postponed to a final pass, because the TV is not nearby. Code checks run on the host only:
-142 tests pass and the release APK builds.
+The TV check of weather covered the city search and keyboard, real Open-Meteo data, the units switch,
+persistence after a restart and removing the city. It led to two fixes in the settings panels: switches and list
+tiles now show the focus, and Settings opens with the first entry focused.
 
-### Phase 5 as left
-- Code is in the working tree: `lib/weather/`, `lib/providers/weather_service.dart`,
-  `lib/widgets/home/weather_card.dart`, `lib/widgets/settings/{weather_panel_page,city_search_dialog}.dart`,
-  wiring in `flauncher.dart`, `flauncher_app.dart` and the settings pages, `http` dependency, `INTERNET`
-  permission, Open-Meteo credit, and tests.
-- All 142 tests passed. `flutter analyze` on the new files reported only info-level findings.
-- The release build is installed on the TV. Checked there: the card without a city.
-- **Not checked on the TV:** Settings → Weather, the city search and its on-screen keyboard, real data from
-  Open-Meteo, the filled card, units, removing the city. No city has been set.
-
-### To look at when resuming
-- While sending keys to reach Settings → Weather (Up, Left, OK, Down x4), Apple TV was launched instead. The
-  timing points to the OK of that sequence, which means Up and Left may not have moved the focus from the first
-  card. The cause is unknown: repeat it one key at a time, with a screenshot after each, and rule out a
-  navigation bug before committing phase 5.
-
-### Remaining
-1. Finish the TV check of phase 5, then commit and `git push origin feat/modernization`.
-2. Phase 6.
+An earlier key sequence launched Apple TV. Repeating it one key at a time did not reproduce it; the cause was
+never confirmed.
 
 ### Notes from the implementation
 - `dart format` rewrites touched files in the current Dart style, so their diffs are larger than the change.
