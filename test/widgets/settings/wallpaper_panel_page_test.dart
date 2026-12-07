@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:flauncher/widgets/settings/wallpaper_panel_page.dart';
@@ -24,8 +25,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
+import 'package:transparent_image/transparent_image.dart';
 
 import '../../mocks.mocks.dart';
+
+MockWallpaperService _mockWallpaperService() {
+  final wallpaperService = MockWallpaperService();
+  when(wallpaperService.wallpaperBytes).thenReturn(null);
+  return wallpaperService;
+}
 
 void main() {
   setUpAll(() async {
@@ -37,7 +45,7 @@ void main() {
   });
 
   testWidgets("'Gradient' navigates to GradientPanelPage", (tester) async {
-    final wallpaperService = MockWallpaperService();
+    final wallpaperService = _mockWallpaperService();
 
     await _pumpWidgetWithProviders(tester, wallpaperService);
 
@@ -46,9 +54,37 @@ void main() {
     expect(find.byKey(Key("GradientPanelPage")), findsOneWidget);
   });
 
+  group("'Image fit'", () {
+    testWidgets("is hidden without a custom image", (tester) async {
+      await _pumpWidgetWithProviders(tester, _mockWallpaperService());
+
+      expect(find.text("Image fit"), findsNothing);
+    });
+
+    testWidgets("is changed with the remote", (tester) async {
+      final wallpaperService = _mockWallpaperService();
+      final settingsService = MockSettingsService();
+      when(wallpaperService.wallpaperBytes).thenReturn(kTransparentImage);
+      when(settingsService.wallpaperFit).thenReturn(WallpaperFit.fill);
+
+      await _pumpWidgetWithProviders(tester, wallpaperService, settingsService);
+
+      // Down past 'Custom', open the menu, then pick the entry below the current one
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      verify(settingsService.setWallpaperFit(WallpaperFit.fit));
+    });
+  });
+
   group("'Custom'", () {
     testWidgets("opens file explorer if available", (tester) async {
-      final wallpaperService = MockWallpaperService();
+      final wallpaperService = _mockWallpaperService();
 
       await _pumpWidgetWithProviders(tester, wallpaperService);
 
@@ -59,7 +95,7 @@ void main() {
     });
 
     testWidgets("shows snack bar if not file explorer available", (tester) async {
-      final wallpaperService = MockWallpaperService();
+      final wallpaperService = _mockWallpaperService();
       when(wallpaperService.pickWallpaper()).thenAnswer((_) async => throw NoFileExplorerException());
 
       await _pumpWidgetWithProviders(tester, wallpaperService);
@@ -75,12 +111,14 @@ void main() {
 
 Future<void> _pumpWidgetWithProviders(
   WidgetTester tester,
-  WallpaperService wallpaperService,
-) async {
+  WallpaperService wallpaperService, [
+  SettingsService? settingsService,
+]) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<WallpaperService>.value(value: wallpaperService),
+        ChangeNotifierProvider<SettingsService>.value(value: settingsService ?? MockSettingsService()),
       ],
       builder: (_, __) => MaterialApp(
         routes: {

@@ -48,6 +48,24 @@ The decode width is what saves the memory. Downscaling at pick time shrinks the 
 in memory (1.4 MB to 263 KB, 1920x1280); it doesn't change graphics memory, and the total PSS difference
 between the last two rows is within the spread of single runs (167 to 238).
 
+### Wallpaper fit
+
+2026-12-07, same TV, mean of three cold starts, each followed by 24 D-pad moves (about 250 frames). Memory is
+read before the moves, in MB; frame times are in ms. Taken with a temporary `addTimingsCallback` log in a
+release build.
+
+| Image and mode | Total PSS | Graphics | Raster median | Raster 90th percentile |
+|---|---|---|---|---|
+| Portrait, `fill` | 236.9 | 98.2 | 3.6 | 5.8 |
+| Portrait, `fit` | 230.1 | 98.3 | 3.6 | 6.3 |
+| Portrait, `stretch` | 234.0 | 97.8 | 3.6 | 6.5 |
+| Landscape, `fit` | 212.4 | 98.0 | 3.6 | 6.5 |
+| Gradient, no image | 193.4 | 67.6 | 10.6 | 17.7 |
+
+Build time was 1.2 ms (median) in every case. The fit mode changes neither graphics memory nor raster time.
+The gradient alone rasterized slower than any image, with some frames over the 16.7 ms budget of 60 Hz; the
+cause hasn't been investigated.
+
 ## Memory-heavy operations
 
 | Operation | Where | Status |

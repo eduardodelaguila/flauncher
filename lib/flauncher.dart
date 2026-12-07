@@ -21,6 +21,7 @@ import 'dart:typed_data';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/design_tokens.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flauncher/widgets/apps_grid.dart';
 import 'package:flauncher/widgets/category_row.dart';
@@ -37,8 +38,9 @@ class FLauncher extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      Consumer<WallpaperService>(
-        builder: (_, wallpaper, __) => _wallpaper(context, wallpaper.wallpaperBytes, wallpaper.gradient.gradient),
+      Consumer2<WallpaperService, SettingsService>(
+        builder: (_, wallpaper, settings, __) =>
+            _wallpaper(context, wallpaper.wallpaperBytes, wallpaper.gradient.gradient, settings.wallpaperFit),
       ),
       HomeFocus(
         child: Scaffold(
@@ -109,16 +111,32 @@ class FLauncher extends StatelessWidget {
     }).toList(),
   );
 
-  Widget _wallpaper(BuildContext context, Uint8List? wallpaperImage, Gradient gradient) => wallpaperImage != null
-      ? Image.memory(
-          wallpaperImage,
-          key: Key("background"),
-          fit: BoxFit.cover,
-          // Decode at screen width, not at the photo's full size. Rebuilds reuse the decoded image.
-          cacheWidth: View.of(context).physicalSize.width.round(),
-          gaplessPlayback: true,
-          height: View.of(context).physicalSize.height,
-          width: View.of(context).physicalSize.width,
+  Widget _wallpaper(BuildContext context, Uint8List? wallpaperImage, Gradient gradient, WallpaperFit fit) =>
+      wallpaperImage != null
+      ? Stack(
+          fit: StackFit.expand,
+          children: [
+            // Only [WallpaperFit.fit] leaves bars to fill
+            if (fit == WallpaperFit.fit)
+              DecoratedBox(
+                key: Key("background-bars"),
+                decoration: BoxDecoration(gradient: gradient),
+              ),
+            Image.memory(
+              wallpaperImage,
+              key: Key("background"),
+              fit: switch (fit) {
+                WallpaperFit.fill => BoxFit.cover,
+                WallpaperFit.fit => BoxFit.contain,
+                WallpaperFit.stretch => BoxFit.fill,
+              },
+              // The panels hide most of the screen: on the left the image stays visible under the side column
+              alignment: fit == WallpaperFit.fit ? Alignment.centerLeft : Alignment.center,
+              // Decode at screen width, not at the photo's full size. Rebuilds and fit changes reuse the decoded image.
+              cacheWidth: View.of(context).physicalSize.width.round(),
+              gaplessPlayback: true,
+            ),
+          ],
         )
       : Container(
           key: Key("background"),

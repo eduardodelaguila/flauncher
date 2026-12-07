@@ -21,6 +21,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _use24HourTimeFormatKey = "use_24_hour_time_format";
 const _gradientUuidKey = "gradient_uuid";
+const _wallpaperFitKey = "wallpaper_fit";
+
+/// How a picked wallpaper is laid out when its aspect ratio differs from the screen's.
+///
+/// [fill] covers the screen and crops the excess, [fit] shows the whole image, [stretch] distorts it to the screen.
+enum WallpaperFit { fill, fit, stretch }
 
 class SettingsService extends ChangeNotifier {
   final SharedPreferences _sharedPreferences;
@@ -29,10 +35,18 @@ class SettingsService extends ChangeNotifier {
 
   String? get gradientUuid => _sharedPreferences.getString(_gradientUuidKey);
 
+  WallpaperFit get wallpaperFit =>
+      WallpaperFit.values.asNameMap()[_sharedPreferences.getString(_wallpaperFitKey)] ?? WallpaperFit.fill;
+
   SettingsService(this._sharedPreferences);
 
   Future<void> setUse24HourTimeFormat(bool value) async {
     await _sharedPreferences.setBool(_use24HourTimeFormatKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setWallpaperFit(WallpaperFit value) async {
+    await _sharedPreferences.setString(_wallpaperFitKey, value.name);
     notifyListeners();
   }
 

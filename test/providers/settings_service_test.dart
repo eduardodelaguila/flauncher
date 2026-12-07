@@ -34,6 +34,25 @@ void main() {
     expect(sharedPreferences.getBool("use_24_hour_time_format"), isTrue);
   });
 
+  test("wallpaperFit defaults to fill, also for an unknown stored value", () async {
+    final sharedPreferences = await SharedPreferences.getInstance();
+    final settingsService = SettingsService(sharedPreferences);
+
+    expect(settingsService.wallpaperFit, WallpaperFit.fill);
+    await sharedPreferences.setString("wallpaper_fit", "tile");
+    expect(settingsService.wallpaperFit, WallpaperFit.fill);
+  });
+
+  test("setWallpaperFit", () async {
+    final sharedPreferences = await SharedPreferences.getInstance();
+    final settingsService = SettingsService(sharedPreferences);
+
+    await settingsService.setWallpaperFit(WallpaperFit.fit);
+
+    expect(sharedPreferences.getString("wallpaper_fit"), "fit");
+    expect(settingsService.wallpaperFit, WallpaperFit.fit);
+  });
+
   test("setGradientUuid", () async {
     final sharedPreferences = await SharedPreferences.getInstance();
     final settingsService = SettingsService(sharedPreferences);

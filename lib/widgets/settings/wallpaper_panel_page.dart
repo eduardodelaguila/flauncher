@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flauncher/widgets/settings/gradient_panel_page.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +68,33 @@ class WallpaperPanelPage extends StatelessWidget {
               }
             },
           ),
+          // A gradient always covers the screen, so there is nothing to fit without an image
+          if (context.watch<WallpaperService>().wallpaperBytes != null) _imageFit(context),
         ],
+      );
+
+  Widget _imageFit(BuildContext context) => Padding(
+        padding: EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text("Image fit", style: Theme.of(context).textTheme.bodyMedium),
+            SizedBox(height: 4),
+            DropdownButton<WallpaperFit>(
+              value: context.watch<SettingsService>().wallpaperFit,
+              onChanged: (value) => context.read<SettingsService>().setWallpaperFit(value!),
+              isDense: true,
+              isExpanded: true,
+              items: [
+                for (final (value, label) in [
+                  (WallpaperFit.fill, "Fill"),
+                  (WallpaperFit.fit, "Fit"),
+                  (WallpaperFit.stretch, "Stretch"),
+                ])
+                  DropdownMenuItem(value: value, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+              ],
+            ),
+          ],
+        ),
       );
 }

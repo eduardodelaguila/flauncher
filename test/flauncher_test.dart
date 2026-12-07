@@ -43,6 +43,12 @@ import 'fake_weather_source.dart';
 import 'mocks.dart';
 import 'mocks.mocks.dart';
 
+MockSettingsService _mockSettingsService() {
+  final settingsService = MockSettingsService();
+  when(settingsService.wallpaperFit).thenReturn(WallpaperFit.fill);
+  return settingsService;
+}
+
 void main() {
   setUpAll(() async {
     final binding = TestWidgetsFlutterBinding.ensureInitialized() as TestWidgetsFlutterBinding;
@@ -56,7 +62,7 @@ void main() {
   testWidgets("Home page shows categories with apps", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -100,7 +106,7 @@ void main() {
   testWidgets("Home page shows category empty-state", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -122,7 +128,7 @@ void main() {
   testWidgets("Home page displays background image", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(appsService.categoriesWithApps).thenReturn([]);
     when(wallpaperService.wallpaperBytes).thenReturn(kTransparentImage);
@@ -137,7 +143,7 @@ void main() {
   testWidgets("Home page decodes the background at screen width", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(appsService.categoriesWithApps).thenReturn([]);
     when(wallpaperService.wallpaperBytes).thenReturn(kTransparentImage);
@@ -152,10 +158,36 @@ void main() {
     expect(image.gaplessPlayback, isTrue);
   });
 
+  for (final (wallpaperFit, boxFit, alignment, bars) in [
+    (WallpaperFit.fill, BoxFit.cover, Alignment.center, findsNothing),
+    (WallpaperFit.fit, BoxFit.contain, Alignment.centerLeft, findsOneWidget),
+    (WallpaperFit.stretch, BoxFit.fill, Alignment.center, findsNothing),
+  ]) {
+    testWidgets("Home page lays out the background with ${wallpaperFit.name}", (tester) async {
+      final wallpaperService = MockWallpaperService();
+      final appsService = MockAppsService();
+      final settingsService = _mockSettingsService();
+      when(appsService.initialized).thenReturn(true);
+      when(appsService.categoriesWithApps).thenReturn([]);
+      when(wallpaperService.wallpaperBytes).thenReturn(kTransparentImage);
+      when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
+      when(settingsService.use24HourTimeFormat).thenReturn(false);
+      when(settingsService.wallpaperFit).thenReturn(wallpaperFit);
+
+      await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
+
+      final image = tester.widget<Image>(find.byKey(Key("background")));
+      expect(image.fit, boxFit);
+      expect(image.alignment, alignment);
+      expect(find.byKey(Key("background-bars")), bars);
+      expect(tester.getSize(find.byKey(Key("background"))), tester.view.physicalSize);
+    });
+  }
+
   testWidgets("Home page displays background gradient", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(appsService.categoriesWithApps).thenReturn([]);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
@@ -188,7 +220,7 @@ void main() {
   testWidgets("Pressing select on settings icon opens SettingsPanel", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -370,7 +402,7 @@ void main() {
   testWidgets("Pressing select on app opens ApplicationInfoPanel", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -397,7 +429,7 @@ void main() {
   testWidgets("Long pressing on app opens ApplicationInfoPanel", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -426,7 +458,7 @@ void main() {
   testWidgets("AppCard moves in grid", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -469,7 +501,7 @@ void main() {
   testWidgets("AppCard moves in row", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();
-    final settingsService = MockSettingsService();
+    final settingsService = _mockSettingsService();
     when(appsService.initialized).thenReturn(true);
     when(wallpaperService.wallpaperBytes).thenReturn(null);
     when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
@@ -538,7 +570,7 @@ void _expectFocusedCardOnScreen(WidgetTester tester) {
 class _Home {
   final wallpaperService = MockWallpaperService();
   final appsService = MockAppsService();
-  final settingsService = MockSettingsService();
+  final settingsService = _mockSettingsService();
   final _listeners = <VoidCallback>[];
 
   _Home(List<CategoryWithApps> categories) {

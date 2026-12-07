@@ -42,6 +42,9 @@ SharedPreferences.
 - `SettingsService` holds preferences. The gradient UUID selects a gradient from `FLauncherGradients`.
 - A picked wallpaper image is downscaled to at most 1920 px on each side, stored in the documents directory
   and replaces the gradient. The home screen decodes it at screen width. Choosing a gradient deletes the image.
+- `SettingsService.wallpaperFit` (`WallpaperFit.fill`, `fit` or `stretch`, default `fill`) lays out the image and
+  applies at once, without decoding it again. `fit` aligns the image left, where the panels cover less, and fills
+  the bars with the last chosen gradient. The Wallpaper panel offers the setting only while an image is set.
 - Without an image, the home screen draws the gradient and holds no image bytes.
 
 ### Weather

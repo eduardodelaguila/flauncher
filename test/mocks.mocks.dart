@@ -1223,6 +1223,12 @@ class MockSettingsService extends _i1.Mock implements _i11.SettingsService {
   ) as bool);
 
   @override
+  _i11.WallpaperFit get wallpaperFit => (super.noSuchMethod(
+    Invocation.getter(#wallpaperFit),
+    returnValue: _i11.WallpaperFit.fill,
+  ) as _i11.WallpaperFit);
+
+  @override
   bool get hasListeners =>
       (super.noSuchMethod(Invocation.getter(#hasListeners), returnValue: false)
           as bool);
@@ -1233,6 +1239,14 @@ class MockSettingsService extends _i1.Mock implements _i11.SettingsService {
     returnValue: _i6.Future<void>.value(),
     returnValueForMissingStub: _i6.Future<void>.value(),
   ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> setWallpaperFit(_i11.WallpaperFit? value) =>
+      (super.noSuchMethod(
+        Invocation.method(#setWallpaperFit, [value]),
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 
   @override
   _i6.Future<void> setGradientUuid(String? value) => (super.noSuchMethod(
