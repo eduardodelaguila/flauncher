@@ -10,8 +10,11 @@ Paused on 2026-12-05, during the TV check of phase 5.
 | 2 | Two-column shell, clock, top bar | Done, pushed, checked on TV (one commit with phase 3) |
 | 3 | Category tabs and navigation | Done, pushed, checked on TV |
 | 4 | Section headers, tiles, 4-column grid, database v6 | Done, pushed, checked on TV |
-| 5 | Weather | **Written, not committed**; TV check unfinished |
-| 6 | Polish and docs | Not started |
+| 5 | Weather | Done, pushed; **TV check pending** (final phase) |
+| 6 | Polish and docs | Done, pushed (Mocha Crust option, CLAUDE.md map) |
+
+TV testing is postponed to a final pass, because the TV is not nearby. Code checks run on the host only:
+142 tests pass and the release APK builds.
 
 ### Phase 5 as left
 - Code is in the working tree: `lib/weather/`, `lib/providers/weather_service.dart`,
