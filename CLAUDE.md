@@ -22,6 +22,8 @@ It is not distributed. The app name stays "FLauncher".
 | Weather | `lib/weather/{weather_source,open_meteo_source}.dart` (source interface and Open-Meteo), `lib/providers/weather_service.dart`, `lib/widgets/settings/{weather_panel_page,city_search_dialog}.dart` |
 | Remote OK / long press | `lib/widgets/focus_keyboard_listener.dart`, `lib/actions.dart` |
 | App dialogs | `lib/widgets/{application_info_panel,add_to_category_dialog,add_category_dialog}.dart` |
+| App icons | `lib/widgets/app_icon.dart` (shared icon with fallback when the bytes are missing) |
+| Documentation | `doc/` (architecture, reusable components, performance); index in `doc/README.md` |
 | Settings | `lib/widgets/settings/`, `lib/widgets/right_panel_dialog.dart` |
 | State | `lib/providers/{apps,settings,wallpaper}_service.dart` |
 | Default grouping | `lib/app_classifier.dart` |
@@ -35,6 +37,11 @@ It is not distributed. The app name stays "FLauncher".
 - Dialogs opened by holding OK need `IgnoreValidationKeyRepeats`.
 - After changing `@GenerateMocks` or tables: `dart run build_runner build`.
 - A schema change needs a version bump, a migration, a new file in `moor_schemas/` and a migration test.
+- Documentation is part of the change: any code change that affects architecture (layers, data flow, providers,
+  native bridge, database) or reusable code (shared widgets, utilities, tokens, base classes) must update the
+  matching file in `doc/` in the same commit, and add new reusable parts to `doc/reusable_components.md`.
+  Follow Dart conventions: `doc/` at the package root, Markdown files, `README.md` as the index, and dartdoc
+  `///` comments on public symbols. Don't document incidental changes.
 
 ## Commands
 Never run builds or the full test suite directly in the IDE shell: it has OOM-killed Android Studio.

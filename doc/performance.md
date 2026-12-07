@@ -1,0 +1,41 @@
+# Performance and memory
+
+Memory-heavy operations on a low-RAM Android TV, what has been fixed and what is still open. Measure with
+`adb shell dumpsys meminfo me.efesser.flauncher` before and after a change.
+
+## Current state
+
+- **Background:** gradient by default. The gradient holds no image bytes. A picked wallpaper image is held
+  decoded at full size (no `cacheWidth`).
+- **Icons and banners:** decoded close to their size on screen (`AppIcon`, `AppCard`). Images are never
+  upscaled, so a stock 320x180 banner, about the size of a tile on a 1080p TV, saves little. Icons and
+  oversized banners benefit.
+- **App data:** each `App`, with its image bytes, is held once and shared by the app list and the categories.
+- **Image cache:** capped at 40 MB and 200 images in `main.dart`.
+- **Not measured yet:** none of these savings has been checked with `dumpsys meminfo` on the TV.
+
+## Memory-heavy operations
+
+| Operation | Where | Status |
+|---|---|---|
+| Native code encodes banner and icon PNGs for every app in one message | `MainActivity.kt` `buildAppMap`, `drawableToByteArray` | Open. Bitmaps are ARGB_8888 at intrinsic size and never recycled. |
+| Blobs loaded for categories and held several times | `database.dart`, `apps_service.dart` | Fixed. Categories read package names only and reuse the `App`s of `listApplications`. |
+| Every app is re-persisted, with its blobs, on every start | `apps_service.dart` `_refreshState` → `persistApps` | Open. |
+| Banners and icons decoded at full size | `widgets/app_card.dart`, `widgets/app_icon.dart` | Fixed. Decoded with `ResizeImage` at the size on screen. |
+| Settings app list is not lazy | `widgets/settings/applications_panel_page.dart` (`ListView(children:)`) | Open. Low impact: the panel is open only briefly. |
+| Category rows build all cards at once | `widgets/category_row.dart` | Kept on purpose, for focus traversal. |
+| Image cache at defaults (about 100 MB) | `main.dart` | Fixed: 40 MB and 200 images. Raise it if scrolling re-decodes visibly. |
+| Picked wallpaper decoded at full size | `flauncher.dart` `_wallpaper`, `providers/wallpaper_service.dart` `pickWallpaper` | Open, only when a picked image is used. |
+
+## Fixed
+
+- **Null icon crash.** Three call sites force-unwrapped `icon`, which can be null. They now use `AppIcon`
+  (`widgets/app_icon.dart`) or a guarded fallback in `app_card.dart`. Tests: `test/widgets/app_icon_test.dart`
+  and the no-icon case in `test/widgets/application_info_panel_test.dart`.
+
+## Guidance for new code
+
+- Don't pass full-size images to `Image.memory` in lists. Decode at the display size.
+- Don't select blob columns in queries that only need ids or names.
+- Don't keep a second copy of blob data in memory. Share the `App` objects from `AppsService`.
+- Put image widgets that are shown in lists behind a lazy builder (`ListView.builder`, `GridView`).
