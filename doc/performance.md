@@ -12,7 +12,20 @@ Memory-heavy operations on a low-RAM Android TV, what has been fixed and what is
   oversized banners benefit.
 - **App data:** each `App`, with its image bytes, is held once and shared by the app list and the categories.
 - **Image cache:** capped at 40 MB and 200 images in `main.dart`.
-- **Not measured yet:** none of these savings has been checked with `dumpsys meminfo` on the TV.
+
+## Measurements
+
+2026-12-07, test TV (1080p), release builds installed with `--no-incremental`, the user's layout, mean of three
+cold starts followed by D-pad moves through the rows (`dumpsys meminfo`, in MB):
+
+| Row | Before (`7b7a72e`) | After (`f518858`) | Change |
+|---|---|---|---|
+| Total PSS | 160.6 | 145.7 | -14.9 |
+| Graphics | 89.7 | 79.2 | -10.5 |
+| Native heap | 16.6 | 16.0 | -0.6 (within noise) |
+
+The three changes were measured together, so the saving isn't split between them. Only compare builds installed
+the same way: an incremental install gave different totals.
 
 ## Memory-heavy operations
 
