@@ -36,6 +36,8 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bytes = this.bytes;
+    final width = this.width;
+    final height = this.height;
     if (bytes == null) {
       return SizedBox(
         width: width,
@@ -45,8 +47,6 @@ class AppIcon extends StatelessWidget {
     }
     // Decode at the size on screen. Only one side is set, to keep the aspect ratio
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final width = this.width;
-    final height = this.height;
     return Image.memory(
       bytes,
       width: width,
