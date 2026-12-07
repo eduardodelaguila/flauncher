@@ -50,12 +50,26 @@ class AppCard extends StatefulWidget {
 class _AppCardState extends State<AppCard> {
   bool _moving = false;
   MemoryImage? _imageProvider;
+  ResizeImage? _resizedProvider;
 
   ImageProvider _cachedMemoryImage(Uint8List bytes) {
     if (!listEquals(bytes, _imageProvider?.bytes)) {
       _imageProvider = MemoryImage(bytes);
     }
     return _imageProvider!;
+  }
+
+  /// Decodes [bytes] close to the [width] they are shown at, with room for the focus zoom. Never upscales.
+  ImageProvider _sizedImage(BuildContext context, Uint8List bytes, double width) {
+    final source = _cachedMemoryImage(bytes);
+    if (!width.isFinite) {
+      return source;
+    }
+    final pixels = (width * MediaQuery.devicePixelRatioOf(context) * 1.05).ceil();
+    if (_resizedProvider?.imageProvider != source || _resizedProvider?.width != pixels) {
+      _resizedProvider = ResizeImage(source, width: pixels);
+    }
+    return _resizedProvider!;
   }
 
   @override
@@ -85,15 +99,12 @@ class _AppCardState extends State<AppCard> {
                     onTap: () => _onPressed(context, null),
                     onLongPress: () => _onLongPress(context, focusNode, null),
                     child: widget.application.banner != null
-                        ? Ink.image(image: _cachedMemoryImage(widget.application.banner!), fit: BoxFit.cover)
+                        ? _banner(widget.application.banner!)
                         : Padding(
                             padding: EdgeInsets.all(8),
                             child: Row(
                               children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Ink.image(image: _cachedMemoryImage(widget.application.icon!)),
-                                ),
+                                Expanded(flex: 2, child: _icon(widget.application.icon)),
                                 Flexible(
                                   flex: 3,
                                   child: Padding(
@@ -126,6 +137,18 @@ class _AppCardState extends State<AppCard> {
         ),
       ),
     ),
+  );
+
+  /// Shows the icon, or a generic icon when Android couldn't load one.
+  Widget _icon(Uint8List? bytes) => bytes == null
+      ? const Center(child: Icon(Icons.apps, size: 48))
+      : LayoutBuilder(
+          builder: (context, constraints) => Ink.image(image: _sizedImage(context, bytes, constraints.maxWidth)),
+        );
+
+  Widget _banner(Uint8List bytes) => LayoutBuilder(
+    builder: (context, constraints) =>
+        Ink.image(image: _sizedImage(context, bytes, constraints.maxWidth), fit: BoxFit.cover),
   );
 
   Matrix4 _scaleTransform(BuildContext context) {

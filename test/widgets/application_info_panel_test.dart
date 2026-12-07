@@ -202,6 +202,21 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     verify(appsService.uninstallApp(app));
   });
+
+  testWidgets("shows a fallback icon when the app has no icon", (tester) async {
+    final appsService = MockAppsService();
+    final app = fakeApp(
+      packageName: "me.efesser.flauncher",
+      name: "FLauncher",
+      version: "1.0.0",
+      banner: kTransparentImage,
+    );
+    when(appsService.applications).thenReturn([]);
+    await _pumpWidgetWithProviders(tester, appsService, null, app);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.apps), findsOneWidget);
+  });
 }
 
 Future<void> _pumpWidgetWithProviders(
@@ -212,14 +227,9 @@ Future<void> _pumpWidgetWithProviders(
 ) async {
   await tester.pumpWidget(
     MultiProvider(
-      providers: [
-        ChangeNotifierProvider<AppsService>.value(value: appsService),
-      ],
+      providers: [ChangeNotifierProvider<AppsService>.value(value: appsService)],
       builder: (_, __) => MaterialApp(
-        home: ApplicationInfoPanel(
-          category: category,
-          application: application,
-        ),
+        home: ApplicationInfoPanel(category: category, application: application),
       ),
     ),
   );
