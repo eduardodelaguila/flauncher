@@ -28,6 +28,7 @@ import 'package:flauncher/widgets/home/clock_card.dart';
 import 'package:flauncher/widgets/home/panel.dart';
 import 'package:flauncher/widgets/home/side_column.dart';
 import 'package:flauncher/widgets/home/top_bar.dart';
+import 'package:flauncher/widgets/home/weather_card.dart';
 import 'package:flauncher/widgets/home_focus.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,7 +48,7 @@ class FLauncher extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SideColumn(children: [ClockCard()]),
+                SideColumn(children: [ClockCard(), WeatherCard()]),
                 SizedBox(width: Spacing.lg),
                 Expanded(
                   child: Consumer<AppsService>(

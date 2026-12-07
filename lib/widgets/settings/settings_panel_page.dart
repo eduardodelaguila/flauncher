@@ -22,6 +22,7 @@ import 'package:flauncher/widgets/settings/applications_panel_page.dart';
 import 'package:flauncher/widgets/settings/categories_panel_page.dart';
 import 'package:flauncher/widgets/settings/flauncher_about_dialog.dart';
 import 'package:flauncher/widgets/settings/wallpaper_panel_page.dart';
+import 'package:flauncher/widgets/settings/weather_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -31,79 +32,89 @@ class SettingsPanelPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Consumer<SettingsService>(
-        builder: (context, settingsService, __) => Column(
-          children: [
-            Text("Settings", style: Theme.of(context).textTheme.titleLarge),
-            Divider(),
-            TextButton(
-              child: Row(
-                children: [
-                  Icon(Icons.apps),
-                  Container(width: 8),
-                  Text("Applications", style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              onPressed: () => Navigator.of(context).pushNamed(ApplicationsPanelPage.routeName),
-            ),
-            TextButton(
-              child: Row(
-                children: [
-                  Icon(Icons.category),
-                  Container(width: 8),
-                  Text("Categories", style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              onPressed: () => Navigator.of(context).pushNamed(CategoriesPanelPage.routeName),
-            ),
-            TextButton(
-              child: Row(
-                children: [
-                  Icon(Icons.wallpaper_outlined),
-                  Container(width: 8),
-                  Text("Wallpaper", style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              onPressed: () => Navigator.of(context).pushNamed(WallpaperPanelPage.routeName),
-            ),
-            Divider(),
-            TextButton(
-              child: Row(
-                children: [
-                  Icon(Icons.settings_outlined),
-                  Container(width: 8),
-                  Text("Android settings", style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              onPressed: () => context.read<AppsService>().openSettings(),
-            ),
-            Divider(),
-            SwitchListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 8),
-              value: settingsService.use24HourTimeFormat,
-              onChanged: (value) => settingsService.setUse24HourTimeFormat(value),
-              title: Text("Use 24-hour time format"),
-              dense: true,
-            ),
-            Spacer(),
-            TextButton(
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline),
-                  Container(width: 8),
-                  Text("About FLauncher", style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              onPressed: () => showDialog(
-                context: context,
-                builder: (_) => FutureBuilder<PackageInfo>(
-                  future: PackageInfo.fromPlatform(),
-                  builder: (context, snapshot) => snapshot.connectionState == ConnectionState.done
-                      ? FLauncherAboutDialog(packageInfo: snapshot.data!)
-                      : Container(),
-                ),
-              ),
-            ),
-          ],
+    builder: (context, settingsService, __) => Column(
+      children: [
+        Text("Settings", style: Theme.of(context).textTheme.titleLarge),
+        Divider(),
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.apps),
+              Container(width: 8),
+              Text("Applications", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => Navigator.of(context).pushNamed(ApplicationsPanelPage.routeName),
         ),
-      );
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.category),
+              Container(width: 8),
+              Text("Categories", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => Navigator.of(context).pushNamed(CategoriesPanelPage.routeName),
+        ),
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.wallpaper_outlined),
+              Container(width: 8),
+              Text("Wallpaper", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => Navigator.of(context).pushNamed(WallpaperPanelPage.routeName),
+        ),
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.cloud_outlined),
+              Container(width: 8),
+              Text("Weather", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => Navigator.of(context).pushNamed(WeatherPanelPage.routeName),
+        ),
+        Divider(),
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.settings_outlined),
+              Container(width: 8),
+              Text("Android settings", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => context.read<AppsService>().openSettings(),
+        ),
+        Divider(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.symmetric(horizontal: 8),
+          value: settingsService.use24HourTimeFormat,
+          onChanged: (value) => settingsService.setUse24HourTimeFormat(value),
+          title: Text("Use 24-hour time format"),
+          dense: true,
+        ),
+        Spacer(),
+        TextButton(
+          child: Row(
+            children: [
+              Icon(Icons.info_outline),
+              Container(width: 8),
+              Text("About FLauncher", style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          onPressed: () => showDialog(
+            context: context,
+            builder: (_) => FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) => snapshot.connectionState == ConnectionState.done
+                  ? FLauncherAboutDialog(packageInfo: snapshot.data!)
+                  : Container(),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

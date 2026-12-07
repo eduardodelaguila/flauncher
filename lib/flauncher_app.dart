@@ -20,7 +20,9 @@ import 'package:flauncher/actions.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flauncher/providers/weather_service.dart';
 import 'package:flauncher/theme.dart';
+import 'package:flauncher/weather/open_meteo_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -37,43 +39,37 @@ class FLauncherApp extends StatelessWidget {
   final FLauncherChannel _fLauncherChannel;
   final FLauncherDatabase _fLauncherDatabase;
 
-  FLauncherApp(
-    this._sharedPreferences,
-    this._imagePicker,
-    this._fLauncherChannel,
-    this._fLauncherDatabase,
-  );
+  FLauncherApp(this._sharedPreferences, this._imagePicker, this._fLauncherChannel, this._fLauncherDatabase);
 
   @override
   Widget build(BuildContext context) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => SettingsService(_sharedPreferences), lazy: false),
-          ChangeNotifierProvider(create: (_) => AppsService(_fLauncherChannel, _fLauncherDatabase)),
-          ChangeNotifierProxyProvider<SettingsService, WallpaperService>(
-              create: (_) => WallpaperService(_imagePicker, _fLauncherChannel),
-              update: (_, settingsService, wallpaperService) => wallpaperService!..settingsService = settingsService)
-        ],
-        child: MaterialApp(
-          shortcuts: {
-            ...WidgetsApp.defaultShortcuts,
-            SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
-            SingleActivator(LogicalKeyboardKey.gameButtonB): PrioritizedIntents(orderedIntents: [
-              DismissIntent(),
-              BackIntent(),
-            ]),
-          },
-          actions: {
-            ...WidgetsApp.defaultActions,
-            DirectionalFocusIntent: SoundFeedbackDirectionalFocusAction(),
-          },
-          title: 'FLauncher',
-          theme: fLauncherTheme(),
-          home: Builder(
-            builder: (context) => WillPopScope(
-              onWillPop: () => shouldPopScope(context),
-              child: Actions(actions: {BackIntent: BackAction(context, systemNavigator: true)}, child: FLauncher()),
-            ),
-          ),
+    providers: [
+      ChangeNotifierProvider(create: (_) => SettingsService(_sharedPreferences), lazy: false),
+      ChangeNotifierProvider(create: (_) => AppsService(_fLauncherChannel, _fLauncherDatabase)),
+      // The only place which knows where the weather comes from
+      ChangeNotifierProvider(create: (_) => WeatherService(_sharedPreferences, OpenMeteoSource())),
+      ChangeNotifierProxyProvider<SettingsService, WallpaperService>(
+        create: (_) => WallpaperService(_imagePicker, _fLauncherChannel),
+        update: (_, settingsService, wallpaperService) => wallpaperService!..settingsService = settingsService,
+      ),
+    ],
+    child: MaterialApp(
+      shortcuts: {
+        ...WidgetsApp.defaultShortcuts,
+        SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.gameButtonB): PrioritizedIntents(
+          orderedIntents: [DismissIntent(), BackIntent()],
         ),
-      );
+      },
+      actions: {...WidgetsApp.defaultActions, DirectionalFocusIntent: SoundFeedbackDirectionalFocusAction()},
+      title: 'FLauncher',
+      theme: fLauncherTheme(),
+      home: Builder(
+        builder: (context) => WillPopScope(
+          onWillPop: () => shouldPopScope(context),
+          child: Actions(actions: {BackIntent: BackAction(context, systemNavigator: true)}, child: FLauncher()),
+        ),
+      ),
+    ),
+  );
 }

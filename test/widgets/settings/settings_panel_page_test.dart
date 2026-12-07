@@ -89,7 +89,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 4);
+    await _pressDownThenEnter(tester, 5);
     verify(appsService.openSettings());
   });
 
@@ -102,7 +102,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 5);
+    await _pressDownThenEnter(tester, 6);
     verify(settingsService.setUse24HourTimeFormat(true));
   });
 
@@ -122,7 +122,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 6);
+    await _pressDownThenEnter(tester, 7);
     expect(find.byType(FLauncherAboutDialog), findsOneWidget);
   });
 }

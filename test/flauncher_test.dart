@@ -32,11 +32,14 @@ import 'package:flauncher/widgets/settings/settings_panel_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flauncher/providers/weather_service.dart';
+import 'package:flauncher/weather/weather_source.dart';
 import 'package:flauncher/widgets/home_focus.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 import 'package:transparent_image/transparent_image.dart';
 
+import 'fake_weather_source.dart';
 import 'mocks.dart';
 import 'mocks.mocks.dart';
 
@@ -144,6 +147,24 @@ void main() {
     await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
 
     expect(tester.widget(find.byKey(Key("background"))), isA<Container>());
+  });
+
+  testWidgets("Home page shows the weather of the chosen place", (tester) async {
+    final home = _Home([CategoryWithApps(fakeCategory(name: "Favorites"), _apps("a", 6))]);
+
+    final weatherService = await _pumpWidgetWithProviders(
+      tester,
+      home.wallpaperService,
+      home.appsService,
+      home.settingsService,
+      weatherPlace: somewhere,
+    );
+
+    expect(find.text("Somewhere"), findsOneWidget);
+    expect(find.text("Partly cloudy"), findsOneWidget);
+    expect(find.text("20°C"), findsOneWidget);
+    expect(find.text("H: 25° L: 10°"), findsOneWidget);
+    weatherService.dispose();
   });
 
   testWidgets("Pressing select on settings icon opens SettingsPanel", (tester) async {
@@ -523,15 +544,22 @@ class _Home {
   }
 }
 
-Future<void> _pumpWidgetWithProviders(
+/// Returns the weather service, which the caller must dispose when it passes a [weatherPlace].
+Future<WeatherService> _pumpWidgetWithProviders(
   WidgetTester tester,
   WallpaperService wallpaperService,
   AppsService appsService,
-  SettingsService settingsService,
-) async {
+  SettingsService settingsService, {
+  Place? weatherPlace,
+}) async {
+  final weatherService = await fakeWeatherService();
+  if (weatherPlace != null) {
+    await weatherService.setPlace(weatherPlace);
+  }
   await tester.pumpWidget(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider<WeatherService>.value(value: weatherService),
         ChangeNotifierProvider<WallpaperService>.value(value: wallpaperService),
         ChangeNotifierProvider<AppsService>.value(value: appsService),
         ChangeNotifierProvider<SettingsService>.value(value: settingsService),
@@ -540,4 +568,5 @@ Future<void> _pumpWidgetWithProviders(
     ),
   );
   await tester.pumpAndSettle();
+  return weatherService;
 }
