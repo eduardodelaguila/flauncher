@@ -16,15 +16,16 @@ It is not distributed. The app name stays "FLauncher".
 | Area | Files |
 |---|---|
 | Startup, providers | `lib/main.dart`, `lib/flauncher_app.dart` |
-| Home screen | `lib/flauncher.dart`, `lib/widgets/{category_row,apps_grid,app_card,empty_category_card}.dart` |
+| Home screen | `lib/flauncher.dart`, `lib/widgets/{category_row,apps_grid,app_card,empty_category_card,section_header}.dart`, `lib/widgets/home/{side_column,clock_card,weather_card,top_bar,panel}.dart`, `lib/category_style.dart` |
 | D-pad focus | `lib/widgets/home_focus.dart` (controller), `lib/home_navigation.dart` (pure rules) |
-| Focus visuals, theme | `lib/widgets/{focus_decoration,ensure_visible}.dart`, `lib/theme.dart`, `lib/gradients.dart` |
+| Focus visuals, theme | `lib/widgets/{focus_decoration,ensure_visible}.dart`, `lib/theme.dart`, `lib/design_tokens.dart`, `lib/gradients.dart`, `fonts/` |
+| Weather | `lib/weather/{weather_source,open_meteo_source}.dart` (source interface and Open-Meteo), `lib/providers/weather_service.dart`, `lib/widgets/settings/{weather_panel_page,city_search_dialog}.dart` |
 | Remote OK / long press | `lib/widgets/focus_keyboard_listener.dart`, `lib/actions.dart` |
 | App dialogs | `lib/widgets/{application_info_panel,add_to_category_dialog,add_category_dialog}.dart` |
 | Settings | `lib/widgets/settings/`, `lib/widgets/right_panel_dialog.dart` |
 | State | `lib/providers/{apps,settings,wallpaper}_service.dart` |
 | Default grouping | `lib/app_classifier.dart` |
-| Database (drift, schema 5) | `lib/database.dart` |
+| Database (drift, schema 6) | `lib/database.dart` |
 | Native bridge | `lib/flauncher_channel.dart`, `android/app/src/main/kotlin/me/efesser/flauncher/` |
 | Tests | `test/` mirrors `lib/`; mocks and `fakeApp`/`fakeCategory` in `test/mocks.dart` |
 

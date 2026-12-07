@@ -81,6 +81,11 @@ mixin FLauncherGradients {
     "Frappé Haze",
     RadialGradient(colors: [catppuccin.frappe.surface1, catppuccin.frappe.crust], radius: 1.2),
   );
+  static final mochaCrust = FLauncherGradient(
+    "3f6a2d91-0b8e-4c57-a1d4-5e9c7b2f0a68",
+    "Mocha Crust",
+    LinearGradient(colors: [catppuccin.mocha.crust, catppuccin.mocha.crust]),
+  );
 
   /// Used until a gradient has been picked.
   static FLauncherGradient get fallback => mochaNight;
@@ -147,6 +152,7 @@ mixin FLauncherGradients {
         mochaSunset,
         macchiatoDusk,
         frappeHaze,
+        mochaCrust,
         greatWhale,
         viciousStance,
         teenNotebook,
