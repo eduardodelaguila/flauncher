@@ -24,8 +24,9 @@ SharedPreferences.
 1. `AppsService._init` calls `_refreshState`.
 2. `_refreshState` calls `FLauncherChannel.getApplications()`. Kotlin returns one map per launchable activity,
    including banner and icon PNG bytes (null when Android can't load the drawable).
-3. Dart upserts the rows with `persistApps`, deletes rows for uninstalled apps (found with
-   `listPackageNames`), then reloads the apps (`listApplications`) and the categories.
+3. Dart compares them with the stored rows (`listApplications`). Only new or changed apps are written with
+   `persistApps`, and uninstalled ones deleted; the apps are read again only if something was written. A package
+   with several activities keeps its last one. Native code caps images at 320 px (banners) and 192 px (icons).
 4. Categories are read with `listCategoriesWithVisiblePackageNames`, which selects no image columns.
    `AppsService` fills them with the `App`s it already holds, so each app's images are in memory once. Category
    changes reload only the categories; reload the apps first when app rows change.

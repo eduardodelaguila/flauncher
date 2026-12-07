@@ -27,13 +27,18 @@ cold starts followed by D-pad moves through the rows (`dumpsys meminfo`, in MB):
 The three changes were measured together, so the saving isn't split between them. Only compare builds installed
 the same way: an incremental install gave different totals.
 
+Capping the native image size and skipping unchanged apps (same day, same method) changed no memory row
+beyond noise: total PSS 145.0 to 145.9, graphics 80.2 to 79.1. What they did change, on a TV with 23 apps:
+- Stored images went from 774 KB to 550 KB (8 apps had oversized ones).
+- A normal start writes no app to the database (checked on two consecutive starts).
+
 ## Memory-heavy operations
 
 | Operation | Where | Status |
 |---|---|---|
-| Native code encodes banner and icon PNGs for every app in one message | `MainActivity.kt` `buildAppMap`, `drawableToByteArray` | Open. Bitmaps are ARGB_8888 at intrinsic size and never recycled. |
+| Native code encodes banner and icon PNGs for every app in one message | `MainActivity.kt` `drawableToByteArray` | Reduced. Longest side capped (banners 320 px, icons 192 px), bitmaps recycled. Still one message. |
 | Blobs loaded for categories and held several times | `database.dart`, `apps_service.dart` | Fixed. Categories read package names only and reuse the `App`s of `listApplications`. |
-| Every app is re-persisted, with its blobs, on every start | `apps_service.dart` `_refreshState` → `persistApps` | Open. |
+| Every app is re-persisted, with its blobs, on every start | `apps_service.dart` `_refreshState` | Fixed. Only new or changed apps are written; images are compared byte by byte. |
 | Banners and icons decoded at full size | `widgets/app_card.dart`, `widgets/app_icon.dart` | Fixed. Decoded with `ResizeImage` at the size on screen. |
 | Settings app list is not lazy | `widgets/settings/applications_panel_page.dart` (`ListView(children:)`) | Open. Low impact: the panel is open only briefly. |
 | Category rows build all cards at once | `widgets/category_row.dart` | Kept on purpose, for focus traversal. |
