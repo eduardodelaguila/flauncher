@@ -34,11 +34,14 @@ class RightPanelDialog extends StatelessWidget {
         insetPadding: EdgeInsets.zero,
         child: Align(
           alignment: Alignment.centerRight,
-          child: Container(
-            padding: EdgeInsets.all(16),
+          // A Material, not a colored Container, which would hide the focus highlight of the tiles and switches
+          child: Material(
             color: Theme.of(context).dialogTheme.backgroundColor,
-            width: width,
-            child: Actions(actions: {BackIntent: BackAction(context)}, child: child),
+            child: Container(
+              padding: EdgeInsets.all(16),
+              width: width,
+              child: Actions(actions: {BackIntent: BackAction(context)}, child: child),
+            ),
           ),
         ),
       );

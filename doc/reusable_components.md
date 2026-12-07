@@ -54,6 +54,6 @@ symbol is added, moved, renamed or changes its contract.
 
 | Symbol | File | Use it for |
 |---|---|---|
-| `RightPanelDialog` | `widgets/right_panel_dialog.dart` | Side panel used by settings and app info. |
+| `RightPanelDialog` | `widgets/right_panel_dialog.dart` | Side panel used by settings and app info. Its surface is a `Material`, so focus highlights show. |
 | `ApplicationInfoPanel` | `widgets/application_info_panel.dart` | App actions: open, hide, move, remove, uninstall. |
 | `AddToCategoryDialog` | `widgets/add_to_category_dialog.dart` | Picks a category for an app. |

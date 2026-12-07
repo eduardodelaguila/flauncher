@@ -50,7 +50,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 1);
+    await _pressDownThenEnter(tester, 0);
     expect(find.byKey(Key("ApplicationsPanelPage")), findsOneWidget);
   });
 
@@ -63,7 +63,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 2);
+    await _pressDownThenEnter(tester, 1);
     expect(find.byKey(Key("CategoriesPanelPage")), findsOneWidget);
   });
 
@@ -76,7 +76,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 3);
+    await _pressDownThenEnter(tester, 2);
     expect(find.byKey(Key("WallpaperPanelPage")), findsOneWidget);
   });
 
@@ -89,7 +89,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 5);
+    await _pressDownThenEnter(tester, 4);
     verify(appsService.openSettings());
   });
 
@@ -102,7 +102,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 6);
+    await _pressDownThenEnter(tester, 5);
     verify(settingsService.setUse24HourTimeFormat(true));
   });
 
@@ -122,7 +122,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await _pressDownThenEnter(tester, 7);
+    await _pressDownThenEnter(tester, 6);
     expect(find.byType(FLauncherAboutDialog), findsOneWidget);
   });
 }

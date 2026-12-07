@@ -37,6 +37,7 @@ class SettingsPanelPage extends StatelessWidget {
         Text("Settings", style: Theme.of(context).textTheme.titleLarge),
         Divider(),
         TextButton(
+          autofocus: true,
           child: Row(
             children: [
               Icon(Icons.apps),
