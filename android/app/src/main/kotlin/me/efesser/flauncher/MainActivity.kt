@@ -40,9 +40,16 @@ import io.flutter.plugin.common.EventChannel.StreamHandler
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.Serializable
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 private const val METHOD_CHANNEL = "me.efesser.flauncher/method"
 private const val EVENT_CHANNEL = "me.efesser.flauncher/event"
+
+// Longest side, in pixels, of the images sent to Flutter: about what a 1080p home screen shows
+private const val MAX_BANNER_EDGE = 320
+private const val MAX_ICON_EDGE = 192
 
 class MainActivity : FlutterActivity() {
     val launcherAppsCallbacks = ArrayList<LauncherApps.Callback>()
@@ -134,8 +141,8 @@ class MainActivity : FlutterActivity() {
     private fun buildAppMap(activityInfo: ActivityInfo, sideloaded: Boolean) = mapOf(
             "name" to activityInfo.loadLabel(packageManager).toString(),
             "packageName" to activityInfo.packageName,
-            "banner" to activityInfo.loadBanner(packageManager)?.let(::drawableToByteArray),
-            "icon" to activityInfo.loadIcon(packageManager)?.let(::drawableToByteArray),
+            "banner" to activityInfo.loadBanner(packageManager)?.let { drawableToByteArray(it, MAX_BANNER_EDGE) },
+            "icon" to activityInfo.loadIcon(packageManager)?.let { drawableToByteArray(it, MAX_ICON_EDGE) },
             "version" to packageManager.getPackageInfo(activityInfo.packageName, 0).versionName,
             "sideloaded" to sideloaded,
             "category" to getAppCategory(activityInfo.applicationInfo),
@@ -201,18 +208,24 @@ class MainActivity : FlutterActivity() {
         false
     }
 
-    private fun drawableToByteArray(drawable: Drawable): ByteArray {
-        fun drawableToBitmap(drawable: Drawable): Bitmap {
-            val bitmap = Bitmap.createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            return bitmap
-        }
+    /** PNG of the drawable, scaled down so that neither side exceeds [maxEdge]. */
+    private fun drawableToByteArray(drawable: Drawable, maxEdge: Int): ByteArray {
+        // Some drawables, such as plain colors, have no size of their own
+        val intrinsicWidth = drawable.intrinsicWidth.takeIf { it > 0 } ?: maxEdge
+        val intrinsicHeight = drawable.intrinsicHeight.takeIf { it > 0 } ?: maxEdge
+        val scale = min(1f, maxEdge.toFloat() / max(intrinsicWidth, intrinsicHeight))
+        val width = max(1, (intrinsicWidth * scale).roundToInt())
+        val height = max(1, (intrinsicHeight * scale).roundToInt())
 
-        val bitmap = drawableToBitmap(drawable)
-        val stream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-        return stream.toByteArray()
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            drawable.setBounds(0, 0, width, height)
+            drawable.draw(Canvas(bitmap))
+            val stream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            return stream.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
     }
 }
