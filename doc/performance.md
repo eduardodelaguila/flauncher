@@ -5,8 +5,8 @@ Memory-heavy operations on a low-RAM Android TV, what has been fixed and what is
 
 ## Current state
 
-- **Background:** gradient by default. The gradient holds no image bytes. A picked wallpaper image is held
-  decoded at full size (no `cacheWidth`).
+- **Background:** gradient by default. The gradient holds no image bytes. A picked wallpaper is downscaled
+  to at most 1920 px on each side when picked, and decoded at screen width.
 - **Icons and banners:** decoded close to their size on screen (`AppIcon`, `AppCard`). Images are never
   upscaled, so a stock 320x180 banner, about the size of a tile on a 1080p TV, saves little. Icons and
   oversized banners benefit.
@@ -32,6 +32,22 @@ beyond noise: total PSS 145.0 to 145.9, graphics 80.2 to 79.1. What they did cha
 - Stored images went from 774 KB to 550 KB (8 apps had oversized ones).
 - A normal start writes no app to the database (checked on two consecutive starts).
 
+### Picked wallpaper
+
+2026-12-07, same TV, a 6960x4640 JPEG (1.4 MB), mean of three cold starts without D-pad moves (in MB). Don't
+compare these with the table above, which used another method.
+
+| Build | Total PSS | Graphics |
+|---|---|---|
+| Gradient, no wallpaper | 193.8 | 68.6 |
+| Photo, before (full-size file, full-size decode) | 488.4 | 443.3 |
+| Photo, decode at screen width only (same full-size file) | 212.8 | 97.9 |
+| Photo, also downscaled when picked | 227.3 | 97.8 |
+
+The decode width is what saves the memory. Downscaling at pick time shrinks the stored file and the bytes held
+in memory (1.4 MB to 263 KB, 1920x1280); it doesn't change graphics memory, and the total PSS difference
+between the last two rows is within the spread of single runs (167 to 238).
+
 ## Memory-heavy operations
 
 | Operation | Where | Status |
@@ -43,7 +59,7 @@ beyond noise: total PSS 145.0 to 145.9, graphics 80.2 to 79.1. What they did cha
 | Settings app list is not lazy | `widgets/settings/applications_panel_page.dart` (`ListView(children:)`) | Open. Low impact: the panel is open only briefly. |
 | Category rows build all cards at once | `widgets/category_row.dart` | Kept on purpose, for focus traversal. |
 | Image cache at defaults (about 100 MB) | `main.dart` | Fixed: 40 MB and 200 images. Raise it if scrolling re-decodes visibly. |
-| Picked wallpaper decoded at full size | `flauncher.dart` `_wallpaper`, `providers/wallpaper_service.dart` `pickWallpaper` | Open, only when a picked image is used. |
+| Picked wallpaper decoded at full size | `flauncher.dart` `_wallpaper`, `providers/wallpaper_service.dart` `pickWallpaper` | Fixed. Downscaled when picked and decoded with `cacheWidth`. A wallpaper picked earlier keeps its full-size file but is decoded at screen width. |
 
 ## Fixed
 
@@ -53,7 +69,7 @@ beyond noise: total PSS 145.0 to 145.9, graphics 80.2 to 79.1. What they did cha
 
 ## Guidance for new code
 
-- Don't pass full-size images to `Image.memory` in lists. Decode at the display size.
+- Don't pass full-size images to `Image.memory`. Decode at the display size.
 - Don't select blob columns in queries that only need ids or names.
 - Don't keep a second copy of blob data in memory. Share the `App` objects from `AppsService`.
 - Put image widgets that are shown in lists behind a lazy builder (`ListView.builder`, `GridView`).

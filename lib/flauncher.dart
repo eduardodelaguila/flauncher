@@ -114,6 +114,9 @@ class FLauncher extends StatelessWidget {
           wallpaperImage,
           key: Key("background"),
           fit: BoxFit.cover,
+          // Decode at screen width, not at the photo's full size. Rebuilds reuse the decoded image.
+          cacheWidth: View.of(context).physicalSize.width.round(),
+          gaplessPlayback: true,
           height: View.of(context).physicalSize.height,
           width: View.of(context).physicalSize.width,
         )

@@ -134,6 +134,24 @@ void main() {
     expect(tester.widget(find.byKey(Key("background"))), isA<Image>());
   });
 
+  testWidgets("Home page decodes the background at screen width", (tester) async {
+    final wallpaperService = MockWallpaperService();
+    final appsService = MockAppsService();
+    final settingsService = MockSettingsService();
+    when(appsService.initialized).thenReturn(true);
+    when(appsService.categoriesWithApps).thenReturn([]);
+    when(wallpaperService.wallpaperBytes).thenReturn(kTransparentImage);
+    when(wallpaperService.gradient).thenReturn(FLauncherGradients.greatWhale);
+    when(settingsService.use24HourTimeFormat).thenReturn(false);
+
+    await _pumpWidgetWithProviders(tester, wallpaperService, appsService, settingsService);
+
+    final image = tester.widget<Image>(find.byKey(Key("background")));
+    expect(image.image, isA<ResizeImage>());
+    expect((image.image as ResizeImage).width, tester.view.physicalSize.width.round());
+    expect(image.gaplessPlayback, isTrue);
+  });
+
   testWidgets("Home page displays background gradient", (tester) async {
     final wallpaperService = MockWallpaperService();
     final appsService = MockAppsService();

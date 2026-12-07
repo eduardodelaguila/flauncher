@@ -25,6 +25,13 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+/// Longest side of a picked wallpaper, in pixels: the width of the 1080p output the launcher renders.
+/// The height isn't capped at 1080, so a photo narrower than 16:9 still fills the width without upscaling.
+const double maxWallpaperEdge = 1920;
+
+/// JPEG quality used when a picked wallpaper is re-encoded.
+const int wallpaperImageQuality = 90;
+
 class WallpaperService extends ChangeNotifier {
   final ImagePicker _imagePicker;
   final FLauncherChannel _fLauncherChannel;
@@ -59,7 +66,13 @@ class WallpaperService extends ChangeNotifier {
     if (!await _fLauncherChannel.checkForGetContentAvailability()) {
       throw NoFileExplorerException();
     }
-    final pickedFile = await _imagePicker.pickImage(source: ImageSource.gallery);
+    // Downscale at pick time: the TV renders at 1080p, and a full-size photo is far larger in memory.
+    final pickedFile = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: maxWallpaperEdge,
+      maxHeight: maxWallpaperEdge,
+      imageQuality: wallpaperImageQuality,
+    );
     if (pickedFile != null) {
       final bytes = await pickedFile.readAsBytes();
       await _wallpaperFile.writeAsBytes(bytes);
