@@ -18,6 +18,7 @@
 
 import 'package:flauncher/database.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNull;
@@ -33,8 +34,10 @@ void main() {
   });
 
   test("listApplications", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
 
     final apps = await database.listApplications();
 
@@ -47,10 +50,13 @@ void main() {
   });
 
   test("persistApps", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
-    await database.persistApps(
-        [AppsCompanion.insert(packageName: "me.efesser.flauncher", name: "FLauncher 2", version: "1.1.0")]);
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
+    await database.persistApps([
+      AppsCompanion.insert(packageName: "me.efesser.flauncher", name: "FLauncher 2", version: "1.1.0"),
+    ]);
 
     final app = await database.customSelect("SELECT * FROM apps;").getSingle();
     expect(app.read<String>("package_name"), "me.efesser.flauncher");
@@ -61,8 +67,10 @@ void main() {
   });
 
   test("updateApp", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon, hidden)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null, false);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon, hidden)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null, false);",
+    );
     await database.updateApp("me.efesser.flauncher", AppsCompanion(hidden: Value(true)));
 
     final app = await database.customSelect("SELECT * FROM apps;").getSingle();
@@ -75,10 +83,14 @@ void main() {
   });
 
   test("deleteApps", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher.2', 'FLauncher 2', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher.2', 'FLauncher 2', '1.0.0', null, null);",
+    );
 
     await database.deleteApps(["me.efesser.flauncher"]);
 
@@ -95,11 +107,15 @@ void main() {
   });
 
   test("deleteCategory", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
     final categoryId = await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Test', 2);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher', 0);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher', 0);",
+    );
 
     await database.deleteCategory(categoryId);
 
@@ -138,11 +154,15 @@ void main() {
   });
 
   test("deleteAppCategory", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
     final categoryId = await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Test', 2);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher', 0);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher', 0);",
+    );
 
     await database.deleteAppCategory(categoryId, "me.efesser.flauncher");
 
@@ -156,10 +176,14 @@ void main() {
   });
 
   test("insertAppsCategories", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
-    final categoryId = await database.customInsert("INSERT INTO categories(name, 'order')"
-        " VALUES('Test', 2);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
+    final categoryId = await database.customInsert(
+      "INSERT INTO categories(name, 'order')"
+      " VALUES('Test', 2);",
+    );
     await database.insertAppsCategories([
       AppsCategoriesCompanion.insert(categoryId: categoryId, appPackageName: "me.efesser.flauncher", order: 0),
     ]);
@@ -171,14 +195,19 @@ void main() {
   });
 
   test("replaceAppsCategories", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
     final categoryId = await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Test', 2);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher', 0);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher', 0);",
+    );
 
-    await database.replaceAppsCategories(
-        [AppsCategoriesCompanion.insert(categoryId: categoryId, appPackageName: "me.efesser.flauncher", order: 1)]);
+    await database.replaceAppsCategories([
+      AppsCategoriesCompanion.insert(categoryId: categoryId, appPackageName: "me.efesser.flauncher", order: 1),
+    ]);
 
     final appCategory = await database.customSelect("SELECT * FROM apps_categories;").getSingle();
     expect(appCategory.read<int>("category_id"), categoryId);
@@ -187,37 +216,68 @@ void main() {
   });
 
   test("listCategoriesWithApps", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher.2', 'FLauncher 2', '1.0.0', null, null);");
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon, hidden)"
-        " VALUES('me.efesser.flauncher.3', 'FLauncher 3', '1.0.0', null, null, true);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher.2', 'FLauncher 2', '1.0.0', null, null);",
+    );
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon, hidden)"
+      " VALUES('me.efesser.flauncher.3', 'FLauncher 3', '1.0.0', null, null, true);",
+    );
     final categoryId = await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Test', 2);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher', 1);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher.2', 0);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher.3', 2);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher', 1);",
+    );
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher.2', 0);",
+    );
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher.3', 2);",
+    );
 
-    final categoriesWithApps = await database.listCategoriesWithVisibleApps();
+    final categories = await database.listCategoriesWithVisiblePackageNames();
 
-    expect(categoriesWithApps.length, 1);
-    expect(categoriesWithApps[0].category.name, "Test");
-    expect(categoriesWithApps[0].applications.length, 2);
-    expect(categoriesWithApps[0].applications[0].packageName, "me.efesser.flauncher.2");
-    expect(categoriesWithApps[0].applications[0].name, "FLauncher 2");
-    expect(categoriesWithApps[0].applications[1].packageName, "me.efesser.flauncher");
-    expect(categoriesWithApps[0].applications[1].name, "FLauncher");
+    expect(categories.length, 1);
+    expect(categories[0].category.name, "Test");
+    // Manual order, without the hidden app
+    expect(categories[0].packageNames, ["me.efesser.flauncher.2", "me.efesser.flauncher"]);
+    expect(await database.listPackageNames(), hasLength(3));
+  });
+
+  test("listCategoriesWithVisiblePackageNames sorts alphabetically and keeps empty categories", () async {
+    await database.customInsert("INSERT INTO apps(package_name, name, version) VALUES('b', 'beta', '1');");
+    await database.customInsert("INSERT INTO apps(package_name, name, version) VALUES('a', 'Alpha', '1');");
+    final sorted = await database.customInsert("INSERT INTO categories(name, sort, 'order') VALUES('Sorted', 1, 0);");
+    await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Empty', 1);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($sorted, 'b', 0), ($sorted, 'a', 1);",
+    );
+
+    final categories = await database.listCategoriesWithVisiblePackageNames();
+
+    expect(categories.map((item) => item.category.name), ["Sorted", "Empty"]);
+    expect(categories[0].packageNames, ["a", "b"]);
+    expect(categories[1].packageNames, isEmpty);
   });
 
   test("nextAppCategoryOrder", () async {
-    await database.customInsert("INSERT INTO apps(package_name, name, version, banner, icon)"
-        " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);");
+    await database.customInsert(
+      "INSERT INTO apps(package_name, name, version, banner, icon)"
+      " VALUES('me.efesser.flauncher', 'FLauncher', '1.0.0', null, null);",
+    );
     final categoryId = await database.customInsert("INSERT INTO categories(name, 'order') VALUES('Test', 2);");
-    await database.customInsert("INSERT INTO apps_categories(category_id, app_package_name, 'order')"
-        " VALUES($categoryId, 'me.efesser.flauncher', 1);");
+    await database.customInsert(
+      "INSERT INTO apps_categories(category_id, app_package_name, 'order')"
+      " VALUES($categoryId, 'me.efesser.flauncher', 1);",
+    );
 
     final index = await database.nextAppCategoryOrder(categoryId);
 

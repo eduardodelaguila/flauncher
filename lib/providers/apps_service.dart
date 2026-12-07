@@ -65,8 +65,7 @@ class AppsService extends ChangeNotifier {
           await _database.deleteApps([event["packageName"]]);
           break;
       }
-      _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-      _applications = await _database.listApplications();
+      await _reloadAll();
       notifyListeners();
     });
     _initialized = true;
@@ -127,20 +126,37 @@ class AppsService extends ChangeNotifier {
       _storeAndroidCategories(activitiesInfo);
       final appsFromSystem = activitiesInfo.map(_buildAppCompanion).toList();
 
-      final uninstalledApplications = (await _database.listApplications())
-          .where((app) => !appsFromSystem.any((systemApp) => systemApp.packageName.value == app.packageName))
-          .map((app) => app.packageName)
+      final uninstalledApplications = (await _database.listPackageNames())
+          .where((packageName) => !appsFromSystem.any((systemApp) => systemApp.packageName.value == packageName))
           .toList();
 
       await _database.persistApps(appsFromSystem);
       await _database.deleteApps(uninstalledApplications);
 
-      _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-      _applications = await _database.listApplications();
+      await _reloadAll();
     });
     if (shouldNotifyListeners) {
       notifyListeners();
     }
+  }
+
+  Future<void> _reloadAll() async {
+    _applications = await _database.listApplications();
+    await _reloadCategories();
+  }
+
+  /// Fills the categories with the instances of [_applications], so that each app's images are held only once.
+  Future<void> _reloadCategories() async {
+    final categories = await _database.listCategoriesWithVisiblePackageNames();
+    final applications = {for (final app in _applications) app.packageName: app};
+    _categoriesWithApps = categories
+        .map(
+          (item) => CategoryWithApps(
+            item.category,
+            item.packageNames.map((packageName) => applications[packageName]).whereType<App>().toList(),
+          ),
+        )
+        .toList();
   }
 
   Future<void> launchApp(App app) => _fLauncherChannel.launchApp(app.packageName);
@@ -158,7 +174,7 @@ class AppsService extends ChangeNotifier {
     await _database.insertAppsCategories([
       AppsCategoriesCompanion.insert(categoryId: category.id, appPackageName: app.packageName, order: index),
     ]);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     if (shouldNotifyListeners) {
       notifyListeners();
     }
@@ -166,7 +182,7 @@ class AppsService extends ChangeNotifier {
 
   Future<void> removeFromCategory(App app, Category category) async {
     await _database.deleteAppCategory(category.id, app.packageName);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
@@ -175,7 +191,7 @@ class AppsService extends ChangeNotifier {
       await addToCategory(app, to, shouldNotifyListeners: false);
       await _database.deleteAppCategory(from.id, app.packageName);
     });
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
@@ -192,7 +208,7 @@ class AppsService extends ChangeNotifier {
       );
     }
     await _database.replaceAppsCategories(orderedAppCategories);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
@@ -213,7 +229,7 @@ class AppsService extends ChangeNotifier {
       CategoriesCompanion.insert(name: categoryName, type: Value(CategoryType.grid), columnsCount: Value(4), order: 0),
     );
     await _database.updateCategories(orderedCategories);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     if (shouldNotifyListeners) {
       notifyListeners();
     }
@@ -221,13 +237,13 @@ class AppsService extends ChangeNotifier {
 
   Future<void> renameCategory(Category category, String categoryName) async {
     await _database.updateCategory(category.id, CategoriesCompanion(name: Value(categoryName)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
   Future<void> deleteCategory(Category category) async {
     await _database.deleteCategory(category.id);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
@@ -240,27 +256,25 @@ class AppsService extends ChangeNotifier {
       orderedCategories.add(CategoriesCompanion(id: Value(category.id), order: Value(i)));
     }
     await _database.updateCategories(orderedCategories);
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
   Future<void> hideApplication(App application) async {
     await _database.updateApp(application.packageName, AppsCompanion(hidden: Value(true)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-    _applications = await _database.listApplications();
+    await _reloadAll();
     notifyListeners();
   }
 
   Future<void> unHideApplication(App application) async {
     await _database.updateApp(application.packageName, AppsCompanion(hidden: Value(false)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
-    _applications = await _database.listApplications();
+    await _reloadAll();
     notifyListeners();
   }
 
   Future<void> setCategoryType(Category category, CategoryType type, {bool shouldNotifyListeners = true}) async {
     await _database.updateCategory(category.id, CategoriesCompanion(type: Value(type)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     if (shouldNotifyListeners) {
       notifyListeners();
     }
@@ -268,19 +282,19 @@ class AppsService extends ChangeNotifier {
 
   Future<void> setCategorySort(Category category, CategorySort sort) async {
     await _database.updateCategory(category.id, CategoriesCompanion(sort: Value(sort)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
   Future<void> setCategoryColumnsCount(Category category, int columnsCount) async {
     await _database.updateCategory(category.id, CategoriesCompanion(columnsCount: Value(columnsCount)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 
   Future<void> setCategoryRowHeight(Category category, int rowHeight) async {
     await _database.updateCategory(category.id, CategoriesCompanion(rowHeight: Value(rowHeight)));
-    _categoriesWithApps = await _database.listCategoriesWithVisibleApps();
+    await _reloadCategories();
     notifyListeners();
   }
 }

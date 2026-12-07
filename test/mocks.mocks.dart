@@ -378,6 +378,12 @@ class MockFLauncherDatabase extends _i1.Mock implements _i3.FLauncherDatabase {
   ) as _i6.Future<List<_i3.App>>);
 
   @override
+  _i6.Future<List<String>> listPackageNames() => (super.noSuchMethod(
+    Invocation.method(#listPackageNames, []),
+    returnValue: _i6.Future<List<String>>.value(<String>[]),
+  ) as _i6.Future<List<String>>);
+
+  @override
   _i6.Future<void> persistApps(List<_i3.AppsCompanion>? applications) =>
       (super.noSuchMethod(
         Invocation.method(#persistApps, [applications]),
@@ -459,13 +465,13 @@ class MockFLauncherDatabase extends _i1.Mock implements _i3.FLauncherDatabase {
   ) as _i6.Future<void>);
 
   @override
-  _i6.Future<List<_i3.CategoryWithApps>> listCategoriesWithVisibleApps() =>
-      (super.noSuchMethod(
-        Invocation.method(#listCategoriesWithVisibleApps, []),
-        returnValue: _i6.Future<List<_i3.CategoryWithApps>>.value(
-          <_i3.CategoryWithApps>[],
-        ),
-      ) as _i6.Future<List<_i3.CategoryWithApps>>);
+  _i6.Future<List<_i3.CategoryWithPackageNames>>
+  listCategoriesWithVisiblePackageNames() => (super.noSuchMethod(
+    Invocation.method(#listCategoriesWithVisiblePackageNames, []),
+    returnValue: _i6.Future<List<_i3.CategoryWithPackageNames>>.value(
+      <_i3.CategoryWithPackageNames>[],
+    ),
+  ) as _i6.Future<List<_i3.CategoryWithPackageNames>>);
 
   @override
   _i6.Future<int> nextAppCategoryOrder(int? categoryId) => (super.noSuchMethod(

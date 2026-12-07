@@ -82,6 +82,14 @@ class CategoryWithApps {
   CategoryWithApps(this.category, this.applications);
 }
 
+/// A category and the package names of its visible apps, in display order.
+class CategoryWithPackageNames {
+  final Category category;
+  final List<String> packageNames;
+
+  CategoryWithPackageNames(this.category, this.packageNames);
+}
+
 enum CategorySort { manual, alphabetical }
 
 enum CategoryType { row, grid }
@@ -135,6 +143,10 @@ class FLauncherDatabase extends _$FLauncherDatabase {
   Future<List<App>> listApplications() =>
       (select(apps)..orderBy([(expr) => OrderingTerm.asc(expr.name.lower())])).get();
 
+  /// Package names of the stored apps, without loading their images.
+  Future<List<String>> listPackageNames() =>
+      (selectOnly(apps)..addColumns([apps.packageName])).map((row) => row.read(apps.packageName)!).get();
+
   Future<void> persistApps(List<AppsCompanion> applications) =>
       batch((batch) => batch.insertAllOnConflictUpdate(apps, applications));
 
@@ -167,11 +179,17 @@ class FLauncherDatabase extends _$FLauncherDatabase {
   Future<void> replaceAppsCategories(List<AppsCategoriesCompanion> value) =>
       batch((batch) => batch.replaceAll(appsCategories, value));
 
-  Future<List<CategoryWithApps>> listCategoriesWithVisibleApps() async {
+  /// Only reads package names: callers share the [App]s of [listApplications], so images are held in memory once.
+  Future<List<CategoryWithPackageNames>> listCategoriesWithVisiblePackageNames() async {
     final query = select(categories).join([
-      leftOuterJoin(appsCategories, appsCategories.categoryId.equalsExp(categories.id)),
-      leftOuterJoin(apps, apps.packageName.equalsExp(appsCategories.appPackageName) & apps.hidden.equals(false)),
+      leftOuterJoin(appsCategories, appsCategories.categoryId.equalsExp(categories.id), useColumns: false),
+      leftOuterJoin(
+        apps,
+        apps.packageName.equalsExp(appsCategories.appPackageName) & apps.hidden.equals(false),
+        useColumns: false,
+      ),
     ]);
+    query.addColumns([apps.packageName]);
     query.orderBy([
       OrderingTerm.asc(categories.order),
       OrderingTerm.asc(
@@ -180,16 +198,16 @@ class FLauncherDatabase extends _$FLauncherDatabase {
     ]);
 
     final result = await query.get();
-    final categoriesToApps = <Category, List<App>>{};
+    final categoriesToPackageNames = <Category, List<String>>{};
     for (final row in result) {
       final category = row.readTable(categories);
-      final app = row.readTableOrNull(apps);
-      final categoryToApps = categoriesToApps.putIfAbsent(category, () => []);
-      if (app != null) {
-        categoryToApps.add(app);
+      final packageName = row.read(apps.packageName);
+      final packageNames = categoriesToPackageNames.putIfAbsent(category, () => []);
+      if (packageName != null) {
+        packageNames.add(packageName);
       }
     }
-    return categoriesToApps.entries.map((entry) => CategoryWithApps(entry.key, entry.value)).toList();
+    return categoriesToPackageNames.entries.map((entry) => CategoryWithPackageNames(entry.key, entry.value)).toList();
   }
 
   Future<int> nextAppCategoryOrder(int categoryId) async {
