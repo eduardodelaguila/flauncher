@@ -28,18 +28,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Driven by a remote control: the focus highlight must not depend on the last input being a key
   FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  // Low RAM TVs: the default cache keeps up to 100 MB of decoded images
+  PaintingBinding.instance.imageCache
+    ..maximumSizeBytes = 40 << 20
+    ..maximumSize = 200;
 
   final sharedPreferences = await SharedPreferences.getInstance();
   final imagePicker = ImagePicker();
   final fLauncherChannel = FLauncherChannel();
   final fLauncherDatabase = FLauncherDatabase.connect(connect());
 
-  runApp(
-    FLauncherApp(
-      sharedPreferences,
-      imagePicker,
-      fLauncherChannel,
-      fLauncherDatabase,
-    ),
-  );
+  runApp(FLauncherApp(sharedPreferences, imagePicker, fLauncherChannel, fLauncherDatabase));
 }
