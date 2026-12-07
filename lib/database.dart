@@ -143,10 +143,6 @@ class FLauncherDatabase extends _$FLauncherDatabase {
   Future<List<App>> listApplications() =>
       (select(apps)..orderBy([(expr) => OrderingTerm.asc(expr.name.lower())])).get();
 
-  /// Package names of the stored apps, without loading their images.
-  Future<List<String>> listPackageNames() =>
-      (selectOnly(apps)..addColumns([apps.packageName])).map((row) => row.read(apps.packageName)!).get();
-
   Future<void> persistApps(List<AppsCompanion> applications) =>
       batch((batch) => batch.insertAllOnConflictUpdate(apps, applications));
 

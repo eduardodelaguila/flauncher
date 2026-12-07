@@ -248,7 +248,6 @@ void main() {
     expect(categories[0].category.name, "Test");
     // Manual order, without the hidden app
     expect(categories[0].packageNames, ["me.efesser.flauncher.2", "me.efesser.flauncher"]);
-    expect(await database.listPackageNames(), hasLength(3));
   });
 
   test("listCategoriesWithVisiblePackageNames sorts alphabetically and keeps empty categories", () async {

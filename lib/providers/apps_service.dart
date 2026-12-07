@@ -124,21 +124,41 @@ class AppsService extends ChangeNotifier {
     await _database.transaction(() async {
       final activitiesInfo = await _fLauncherChannel.getApplications();
       _storeAndroidCategories(activitiesInfo);
-      final appsFromSystem = activitiesInfo.map(_buildAppCompanion).toList();
+      // One entry per package: when an app has several activities, the last one wins
+      final appsFromSystem = {for (final app in activitiesInfo.map(_buildAppCompanion)) app.packageName.value: app};
 
-      final uninstalledApplications = (await _database.listPackageNames())
-          .where((packageName) => !appsFromSystem.any((systemApp) => systemApp.packageName.value == packageName))
+      final storedApps = await _database.listApplications();
+      final storedByPackageName = {for (final app in storedApps) app.packageName: app};
+      final changedApps = appsFromSystem.values
+          .where((app) => _hasChanged(storedByPackageName[app.packageName.value], app))
+          .toList();
+      final uninstalledApps = storedByPackageName.keys
+          .where((packageName) => !appsFromSystem.containsKey(packageName))
           .toList();
 
-      await _database.persistApps(appsFromSystem);
-      await _database.deleteApps(uninstalledApplications);
-
-      await _reloadAll();
+      if (changedApps.isEmpty && uninstalledApps.isEmpty) {
+        // The usual start: nothing to write, and no need to read the images again
+        _applications = storedApps;
+        await _reloadCategories();
+      } else {
+        await _database.persistApps(changedApps);
+        await _database.deleteApps(uninstalledApps);
+        await _reloadAll();
+      }
     });
     if (shouldNotifyListeners) {
       notifyListeners();
     }
   }
+
+  /// Whether what the system reports differs from the [stored] app. [App.hidden] is the user's choice, not compared.
+  bool _hasChanged(App? stored, AppsCompanion system) =>
+      stored == null ||
+      stored.name != system.name.value ||
+      stored.version != system.version.value ||
+      stored.sideloaded != system.sideloaded.value ||
+      !listEquals(stored.banner, system.banner.value) ||
+      !listEquals(stored.icon, system.icon.value);
 
   Future<void> _reloadAll() async {
     _applications = await _database.listApplications();

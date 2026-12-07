@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:typed_data';
+
 import 'package:flauncher/app_classifier.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
@@ -53,28 +55,16 @@ void main() {
           },
         ]),
       );
-      when(database.listApplications()).thenAnswer(
-        (_) => Future.value([
-          fakeApp(
-            packageName: "me.efesser.flauncher",
-            name: "FLauncher",
-            version: "1.0.0",
-            banner: null,
-            icon: null,
-            sideloaded: false,
-          ),
-          fakeApp(
-            packageName: "me.efesser.flauncher.2",
-            name: "FLauncher 2",
-            version: "2.0.0",
-            banner: null,
-            icon: null,
-            sideloaded: true,
-          ),
-        ]),
-      );
+      // Empty at first, then holding the persisted apps
+      final listings = [
+        <App>[],
+        [
+          fakeApp(packageName: "me.efesser.flauncher", name: "FLauncher", version: "1.0.0", sideloaded: false),
+          fakeApp(packageName: "me.efesser.flauncher.2", name: "FLauncher 2", version: "2.0.0", sideloaded: true),
+        ],
+      ];
+      when(database.listApplications()).thenAnswer((_) => Future.value(listings.removeAt(0)));
       final categories = _stubCategories(database, []);
-      when(database.listPackageNames()).thenAnswer((_) => Future.value([]));
       when(database.nextAppCategoryOrder(any)).thenAnswer((_) => Future.value(0));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
       when(database.wasCreated).thenReturn(true);
@@ -82,7 +72,7 @@ void main() {
       await untilCalled(channel.addAppsChangedListener(any));
 
       verifyInOrder([
-        database.listPackageNames(),
+        database.listApplications(),
         database.persistApps([
           AppsCompanion.insert(
             packageName: "me.efesser.flauncher",
@@ -161,7 +151,6 @@ void main() {
           fakeApp(packageName: "uninstalled.app", name: "Uninstalled Application", version: "1.0.0"),
         ]),
       );
-      when(database.listPackageNames()).thenAnswer((_) => Future.value(["me.efesser.flauncher", "uninstalled.app"]));
       when(database.listCategoriesWithVisiblePackageNames()).thenAnswer((_) => Future.value([]));
       when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
       when(database.wasCreated).thenReturn(false);
@@ -169,7 +158,7 @@ void main() {
       await untilCalled(channel.addAppsChangedListener(any));
 
       verifyInOrder([
-        database.listPackageNames(),
+        database.listApplications(),
         database.persistApps([
           AppsCompanion.insert(
             packageName: "me.efesser.flauncher",
@@ -192,6 +181,62 @@ void main() {
         database.listApplications(),
         database.listCategoriesWithVisiblePackageNames(),
       ]);
+    });
+  });
+
+  group("on start", () {
+    Map<String, dynamic> systemApp(String packageName, {String name = "App", List<int> icon = const [1, 2]}) => {
+      'packageName': packageName,
+      'name': name,
+      'version': '1.0.0',
+      'banner': null,
+      'icon': Uint8List.fromList(icon),
+      'sideloaded': false,
+    };
+    App storedApp(String packageName) =>
+        fakeApp(packageName: packageName, name: "App", version: "1.0.0", icon: Uint8List.fromList([1, 2]));
+
+    Future<MockFLauncherDatabase> start(List<Map<String, dynamic>> system, List<App> stored) async {
+      final channel = MockFLauncherChannel();
+      final database = MockFLauncherDatabase();
+      when(channel.getApplications()).thenAnswer((_) => Future.value(system));
+      when(database.listApplications()).thenAnswer((_) => Future.value(stored));
+      when(database.listCategoriesWithVisiblePackageNames()).thenAnswer((_) => Future.value([]));
+      when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());
+      when(database.wasCreated).thenReturn(false);
+      AppsService(channel, database);
+      await untilCalled(channel.addAppsChangedListener(any));
+      return database;
+    }
+
+    test("nothing is written when no app has changed", () async {
+      final database = await start([systemApp("app.1")], [storedApp("app.1")]);
+
+      verifyNever(database.persistApps(any));
+      verifyNever(database.deleteApps(any));
+      verify(database.listApplications()).called(1);
+    });
+
+    test("only apps whose images changed are written", () async {
+      final database = await start(
+        [
+          systemApp("app.1"),
+          systemApp("app.2", icon: [3]),
+        ],
+        [storedApp("app.1"), storedApp("app.2")],
+      );
+
+      final persisted = verify(database.persistApps(captureAny)).captured.single as List<AppsCompanion>;
+      expect(persisted.map((app) => app.packageName.value), ["app.2"]);
+    });
+
+    test("an app with several activities is compared once, with its last activity", () async {
+      final database = await start(
+        [systemApp("app.1", name: "Other activity"), systemApp("app.1")],
+        [storedApp("app.1")],
+      );
+
+      verifyNever(database.persistApps(any));
     });
   });
 
@@ -541,7 +586,6 @@ Future<AppsService> _buildInitialisedAppsService(
     applications.putIfAbsent(app.packageName, () => app);
   }
   when(database.listApplications()).thenAnswer((_) => Future.value(applications.values.toList()));
-  when(database.listPackageNames()).thenAnswer((_) => Future.value([]));
   when(database.listCategoriesWithVisiblePackageNames())
       .thenAnswer((_) => Future.value(categoriesWithApps.map(_toPackageNames).toList()));
   when(database.transaction(any)).thenAnswer((realInvocation) => realInvocation.positionalArguments[0]());

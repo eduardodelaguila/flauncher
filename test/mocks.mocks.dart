@@ -378,12 +378,6 @@ class MockFLauncherDatabase extends _i1.Mock implements _i3.FLauncherDatabase {
   ) as _i6.Future<List<_i3.App>>);
 
   @override
-  _i6.Future<List<String>> listPackageNames() => (super.noSuchMethod(
-    Invocation.method(#listPackageNames, []),
-    returnValue: _i6.Future<List<String>>.value(<String>[]),
-  ) as _i6.Future<List<String>>);
-
-  @override
   _i6.Future<void> persistApps(List<_i3.AppsCompanion>? applications) =>
       (super.noSuchMethod(
         Invocation.method(#persistApps, [applications]),
